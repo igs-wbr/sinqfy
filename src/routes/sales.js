@@ -46,6 +46,12 @@ route('GET', '/sites/:id/campaigns', { site: 'view', client: true }, async r => 
   // Como na Meta: escolher a campanha abre os conjuntos dela; escolher o conjunto, os anúncios dele.
   if (adset) level = 'ad';
   else if (campaign && level === 'campaign') level = 'adset';
+  // Métrica de conversão escolhida no seletor fica salva no site (só quem edita; '' volta para faturamento).
+  const goal = r.q.get('goal');
+  if (r.q.has('goal') && r.canEdit && (goal === '' || (goal !== 'sales' && Object.hasOwn(V.GOALS, goal))) && goal !== (r.site.conv_goal || '')) {
+    await db.run('UPDATE sites SET conv_goal=? WHERE id=?', [goal, r.site.id]);
+    r.site.conv_goal = goal; // o cache de sites recarrega em 10 s
+  }
   const fc = id('fc') || campaign; // campanha do funil: a escolhida em cima, ou a do seletor do funil (vazio = todas)
   const [c, rows, ls, funnel, before, camps, sets] = await Promise.all([siteCtx(r, '/campaigns'), S.campaigns(r.site, p, level, { campaign, adset }), lastSync(r.site),
     S.adFunnel(r.site, p, fc), p.prev && S.adFunnel(r.site, p.prev, fc),
