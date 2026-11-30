@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Funis prontos na Sinqfy</title>
+<style>
+@font-face { font-family: Figtree; src: url(../../public/fonts/figtree.woff2) format("woff2"); font-weight: 300 900; }
+@font-face { font-family: Bricolage; src: url(../../public/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: Mono; src: url(../../public/fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; }
+
+:root {
+  --surface2: #F4F4F5; --line: #E8E8EA; --line2: #D8D8DC;
+  --ink: #171717; --ink2: #525252; --muted: #6B6B70; --primary: #0E58DB;
+}
+
+* { box-sizing: border-box; }
+@page { size: A4 landscape; margin: 11mm 13mm 9mm; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0; color: var(--ink); background: #fff;
+  font: 400 8.4pt/1.45 Figtree, sans-serif; font-variant-numeric: tabular-nums;
+}
+h1, h2 { font-family: Bricolage, Figtree, sans-serif; font-weight: 600; letter-spacing: -.01em; }
+
+.sheet { display: flex; flex-direction: column; min-height: 186mm; }
+
+.hd { display: flex; align-items: flex-start; gap: 8mm; }
+.logo { height: 8.6mm; width: auto; display: block; margin-top: 0.6mm; }
+.hd p { margin: 0; max-width: 138mm; font-size: 10.6pt; line-height: 1.45; color: var(--ink2); }
+.hd p b { color: var(--ink); font-weight: 600; }
+.count { margin-left: auto; font: 500 8pt Mono, monospace; color: var(--muted); white-space: nowrap; padding-top: 3mm; }
+
+.quadro {
+  margin-top: 8mm; background: #F7F7F8; border-radius: 3.5mm; padding: 8.5mm 9mm 9mm;
+  display: grid; grid-template-columns: 1fr 1fr; column-gap: 14mm; row-gap: 7.6mm;
+}
+.f { break-inside: avoid; }
+.f h2 { margin: 0; font-size: 10.2pt; line-height: 1.25; }
+.f .meta { display: flex; align-items: baseline; justify-content: space-between; gap: 4mm; }
+.f .n { font: 500 7.8pt Mono, monospace; color: var(--muted); white-space: nowrap; }
+.f .why { margin: 1.2mm 0 2.4mm; font-size: 8pt; line-height: 1.4; color: var(--muted); }
+
+.flow { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 1.6mm 0; margin: 0; padding: 0; }
+.flow li { display: inline-flex; align-items: center; gap: 1.5mm; font-size: 7.9pt; line-height: 1.3; color: var(--ink2); }
+.flow li:not(:last-child)::after { content: "→"; color: #C4C4CB; margin: 0 2.6mm; font-size: 8pt; line-height: 1; }
+.ci { width: 3.6mm; height: 3.6mm; flex: none; color: var(--muted); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 6mm; margin-top: 7mm; padding-top: 3.5mm; border-top: 1px solid var(--line); font-size: 7.8pt; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 1.6mm; }
+
+.foot { margin-top: auto; padding-top: 5mm; display: flex; justify-content: space-between; font-size: 7.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+  <symbol id="i-newspaper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V5"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+</svg>
+
+<div class="sheet">
+  <header class="hd">
+    <img class="logo" src="../../public/brand/sinqfy-logo-light.svg" alt="Sinqfy">
+    <div>
+      <p><b>Funis prontos</b> para cada tipo de campanha. Escolha um modelo e mude as etapas depois.</p>
+    </div>
+    <span class="count">8 modelos</span>
+  </header>
+
+  <div class="quadro">
+    <article class="f">
+      <div class="meta"><h2>Aula gratuita ou isca</h2><span class="n">7 etapas</span></div>
+      <p class="why">Inscrição gratuita, aula ao vivo e oferta no fim.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio</li>
+        <li><svg class="ci"><use href="#i-form"/></svg>Página de inscrição</li>
+        <li><svg class="ci"><use href="#i-mail"/></svg>Aquecimento</li>
+        <li><svg class="ci"><use href="#i-video"/></svg>Aula ao vivo</li>
+        <li><svg class="ci"><use href="#i-page"/></svg>Página de vendas</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout</li>
+        <li><svg class="ci"><use href="#i-mail"/></svg>E-mails de fechamento</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Lançamento pago (ingresso, imersão, desafio)</h2><span class="n">7 etapas</span></div>
+      <p class="why">Ingresso pago filtra o público e paga o tráfego.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio do ingresso</li>
+        <li><svg class="ci"><use href="#i-page"/></svg>Página do ingresso</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout com order bump</li>
+        <li><svg class="ci"><use href="#i-chat"/></svg>Grupo de WhatsApp</li>
+        <li><svg class="ci"><use href="#i-video"/></svg>Evento ao vivo</li>
+        <li><svg class="ci"><use href="#i-money"/></svg>Oferta principal</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Perpétuo com VSL</h2><span class="n">6 etapas</span></div>
+      <p class="why">Venda contínua sem evento, do anúncio ao upsell.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio</li>
+        <li><svg class="ci"><use href="#i-video"/></svg>Página com a VSL</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout com order bump</li>
+        <li><svg class="ci"><use href="#i-chart"/></svg>Upsell</li>
+        <li><svg class="ci"><use href="#i-check"/></svg>Página de obrigado</li>
+        <li><svg class="ci"><use href="#i-mail"/></svg>E-mails de recuperação</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Quiz</h2><span class="n">5 etapas</span></div>
+      <p class="why">O quiz qualifica e leva ao resultado com oferta.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio do quiz</li>
+        <li><svg class="ci"><use href="#i-quiz"/></svg>Quiz</li>
+        <li><svg class="ci"><use href="#i-video"/></svg>Resultado com VSL</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout</li>
+        <li><svg class="ci"><use href="#i-mail"/></svg>E-mails para quem não comprou</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Levantada de mão (direct ou WhatsApp)</h2><span class="n">4 etapas</span></div>
+      <p class="why">Conversa no privado para oferta de ticket médio.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-image"/></svg>Conteúdo com isca</li>
+        <li><svg class="ci"><use href="#i-chat"/></svg>Conversa no direct</li>
+        <li><svg class="ci"><use href="#i-money"/></svg>Oferta no WhatsApp</li>
+        <li><svg class="ci"><use href="#i-card"/></svg>Link de pagamento</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Aplicação high ticket</h2><span class="n">5 etapas</span></div>
+      <p class="why">Formulário e call filtram quem tem perfil.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio</li>
+        <li><svg class="ci"><use href="#i-video"/></svg>Página com vídeo curto</li>
+        <li><svg class="ci"><use href="#i-form"/></svg>Formulário de aplicação</li>
+        <li><svg class="ci"><use href="#i-phone"/></svg>Call de venda</li>
+        <li><svg class="ci"><use href="#i-chat"/></svg>Fechamento no WhatsApp</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Produto físico</h2><span class="n">6 etapas</span></div>
+      <p class="why">Loja com checkout, upsell e recompra.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio</li>
+        <li><svg class="ci"><use href="#i-newspaper"/></svg>Advertorial</li>
+        <li><svg class="ci"><use href="#i-page"/></svg>Página do produto</li>
+        <li><svg class="ci"><use href="#i-cart"/></svg>Checkout</li>
+        <li><svg class="ci"><use href="#i-chart"/></svg>Upsell</li>
+        <li><svg class="ci"><use href="#i-mail"/></svg>E-mails de recompra</li>
+      </ul>
+    </article>
+
+    <article class="f">
+      <div class="meta"><h2>Conteúdo de aquecimento</h2><span class="n">5 etapas</span></div>
+      <p class="why">Aquece a audiência antes de abrir a oferta.</p>
+      <ul class="flow">
+        <li><svg class="ci"><use href="#i-image"/></svg>Conteúdo de topo</li>
+        <li><svg class="ci"><use href="#i-image"/></svg>Conteúdo de prova e tese</li>
+        <li><svg class="ci"><use href="#i-image"/></svg>Conteúdo com chamada</li>
+        <li><svg class="ci"><use href="#i-ad"/></svg>Anúncio de distribuição</li>
+        <li><svg class="ci"><use href="#i-page"/></svg>Página da oferta</li>
+      </ul>
+    </article>
+  </div>
+
+  <div class="legend" aria-label="Significado dos ícones">
+    <span><svg class="ci"><use href="#i-ad"/></svg>Anúncio</span>
+    <span><svg class="ci"><use href="#i-page"/></svg>Página</span>
+    <span><svg class="ci"><use href="#i-mail"/></svg>E-mail</span>
+    <span><svg class="ci"><use href="#i-chat"/></svg>Conversa</span>
+    <span><svg class="ci"><use href="#i-video"/></svg>Vídeo ou evento</span>
+    <span><svg class="ci"><use href="#i-cart"/></svg>Checkout</span>
+    <span><svg class="ci"><use href="#i-form"/></svg>Formulário</span>
+    <span><svg class="ci"><use href="#i-card"/></svg>Pagamento</span>
+  </div>
+
+  <div class="foot">
+    <span>Sinqfy, painel de vendas e tráfego</span>
+    <span>Modelos editáveis no construtor de funis</span>
+  </div>
+</div>
+</body>
+</html>

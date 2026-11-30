@@ -217,7 +217,9 @@ export function byMethod(site, range, f) {
 
 export function topSales(site, range, f, col, limit = 8) {
   const [w, a] = scope(site, range, f, { status: false });
-  return db.all(`SELECT ${col} k, COUNT(*) n, SUM(net) v FROM sales WHERE ${w} AND status='paid' GROUP BY k ORDER BY v DESC LIMIT ${limit}`, a);
+  // Campanha agrupa pelo id da UTM "Nome|id" (renomear não divide a linha) e mostra o nome mais recente.
+  const [k, g] = col === 'utm_campaign' ? [`(array_agg(${col} ORDER BY ts DESC))[1]`, UTM_KEY] : [col, col];
+  return db.all(`SELECT ${k} k, COUNT(*) n, SUM(net) v FROM sales WHERE ${w} AND status='paid' GROUP BY ${g} ORDER BY v DESC LIMIT ${limit}`, a);
 }
 
 export async function orders(site, range, f, page = 0, size = 50) {

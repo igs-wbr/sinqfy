@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Funil de aula gratuita na Sinqfy</title>
+<style>
+@font-face { font-family: Figtree; src: url(../../public/fonts/figtree.woff2) format("woff2"); font-weight: 300 900; }
+@font-face { font-family: Bricolage; src: url(../../public/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: Mono; src: url(../../public/fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; }
+
+:root {
+  --surface: #FFFFFF; --surface2: #F4F4F5; --surface3: #EBEBED;
+  --line: #E8E8EA; --line2: #D8D8DC; --ink: #171717; --ink2: #525252; --muted: #6B6B70; --primary: #0E58DB;
+}
+
+* { box-sizing: border-box; }
+@page { size: A4 landscape; margin: 11mm 13mm 9mm; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  margin: 0; color: var(--ink); background: #fff;
+  font: 400 8.4pt/1.45 Figtree, sans-serif; font-variant-numeric: tabular-nums;
+}
+h1, h2 { font-family: Bricolage, Figtree, sans-serif; font-weight: 600; letter-spacing: -.01em; }
+.sheet { display: flex; flex-direction: column; min-height: 186mm; }
+
+.hd { display: flex; align-items: flex-start; gap: 8mm; }
+.logo { height: 8.6mm; width: auto; display: block; margin-top: 0.6mm; }
+.hd p { margin: 0; max-width: 138mm; font-size: 10.4pt; line-height: 1.45; color: var(--ink2); }
+.hd p b { color: var(--ink); font-weight: 600; }
+.count { margin-left: auto; font: 500 8pt Mono, monospace; color: var(--muted); white-space: nowrap; padding-top: 3mm; }
+
+.quadro {
+  margin-top: 7mm; background: #F7F7F8; border-radius: 3.5mm; padding: 8mm 9mm 9mm;
+}
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 10mm; }
+.row2 { margin-top: 0; }
+
+.step { position: relative; display: flex; flex-direction: column; }
+.step .top { display: flex; align-items: center; gap: 1.8mm; }
+.no { font: 500 7.6pt Mono, monospace; color: var(--muted); }
+.sicon { width: 3.8mm; height: 3.8mm; flex: none; color: var(--primary); }
+.step h2 { margin: 1mm 0 0; font-size: 9.6pt; line-height: 1.2; }
+.step .shot { margin-top: 2.6mm; height: 34mm; }
+.step p { margin: 2.4mm 0 0; font-size: 7.7pt; line-height: 1.4; color: var(--muted); }
+
+.ar { position: absolute; top: 27.5mm; right: -7.6mm; font-size: 10pt; line-height: 1; color: #BDBDC5; }
+
+/* páginas em miniatura */
+.browser {
+  width: 100%; height: 34mm; background: var(--surface); border: 0.3mm solid var(--line2);
+  border-radius: 1.6mm; overflow: hidden; display: flex; flex-direction: column;
+}
+.bbar { height: 4mm; flex: none; background: var(--surface2); display: flex; align-items: center; gap: 1mm; padding: 0 1.6mm; }
+.bbar i { width: 1.1mm; height: 1.1mm; border-radius: 50%; background: #D2D2D8; }
+.page { flex: 1; padding: 2.2mm 2mm; display: flex; flex-direction: column; gap: 1.3mm; }
+.ln { height: 1.2mm; border-radius: 0.7mm; background: var(--surface3); flex: none; }
+.ln.dk { background: #C9C9D0; }
+.ln.w60 { width: 60%; } .ln.w40 { width: 40%; } .ln.w75 { width: 75%; } .ln.w90 { width: 90%; }
+.hero { height: 8.5mm; border-radius: 1mm; background: var(--surface3); flex: none; }
+.field { height: 3mm; border-radius: 0.8mm; background: var(--surface2); border: 0.25mm solid var(--line2); flex: none; }
+.btnm { height: 3.2mm; width: 62%; border-radius: 0.8mm; background: var(--primary); margin-top: auto; flex: none; }
+.pay { display: flex; gap: 1.2mm; margin-top: auto; }
+.pay span { height: 3.2mm; flex: 1; border-radius: 0.8mm; border: 0.25mm solid var(--line2); background: var(--surface2); }
+
+/* anúncio */
+.ad { width: 100%; height: 34mm; background: var(--surface); border: 0.3mm solid var(--line2); border-radius: 1.6mm; overflow: hidden; display: flex; flex-direction: column; }
+.ad-img { flex: 1; background: var(--surface3); display: grid; place-items: center; }
+.play { width: 7mm; height: 7mm; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+.play::before { content: ""; width: 0; height: 0; border-left: 2.4mm solid var(--ink2); border-top: 1.5mm solid transparent; border-bottom: 1.5mm solid transparent; margin-left: 0.6mm; }
+.ad-foot { flex: none; padding: 1.6mm 2mm; display: flex; flex-direction: column; gap: 1.1mm; background: var(--surface); }
+
+/* aula ao vivo */
+.player { width: 100%; height: 34mm; border-radius: 1.6mm; background: #1C1C1E; position: relative; overflow: hidden; display: grid; place-items: center; }
+.player .cam { position: absolute; left: 2mm; top: 2mm; width: 11mm; height: 6mm; border-radius: 1mm; background: #2C2C2F; }
+.player .live { position: absolute; right: 2mm; top: 2mm; height: 3.6mm; width: 9mm; border-radius: 0.9mm; background: #35353A; }
+.player .play-live { width: 8mm; height: 8mm; border-radius: 50%; border: 0.45mm solid #EDEDED; display: grid; place-items: center; }
+.player .play-live::before { content: ""; width: 0; height: 0; border-left: 2.6mm solid #EDEDED; border-top: 1.7mm solid transparent; border-bottom: 1.7mm solid transparent; margin-left: 0.7mm; }
+.player .bar { position: absolute; left: 2mm; right: 2mm; bottom: 2mm; height: 1.1mm; border-radius: 0.6mm; background: #3A3A3F; }
+.player .bar::before { content: ""; display: block; width: 42%; height: 100%; border-radius: 0.6mm; background: #7B7B84; }
+
+/* caixa de e-mail */
+.inbox { width: 100%; height: 34mm; background: var(--surface); border: 0.3mm solid var(--line2); border-radius: 1.6mm; overflow: hidden; display: flex; flex-direction: column; }
+.inbox-h { height: 4mm; flex: none; background: var(--surface2); display: flex; align-items: center; padding: 0 1.8mm; gap: 1.2mm; }
+.inbox-h .ln { height: 1.1mm; background: #D8D8DE; }
+.mail { flex: 1; display: flex; align-items: center; gap: 1.6mm; padding: 0 1.8mm; border-top: 0.25mm solid var(--line); }
+.mail:first-of-type { border-top: 0; }
+.mail .av { width: 3.4mm; height: 3.4mm; border-radius: 50%; background: var(--surface3); flex: none; }
+.mail .tx { flex: 1; display: flex; flex-direction: column; gap: 1mm; }
+.mail .tx .ln { height: 1.1mm; }
+.mail.new { background: #F7F9FE; }
+.mail.new .dotmark { width: 1.2mm; height: 1.2mm; border-radius: 50%; background: var(--primary); flex: none; }
+
+.connector { width: 100%; height: 13mm; display: block; margin: 0; }
+.connector path { fill: none; stroke: #C4C4CB; stroke-width: 0.9; stroke-dasharray: 2 2.2; }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 6mm; margin-top: 6mm; padding-top: 3.5mm; border-top: 1px solid var(--line); font-size: 7.8pt; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 1.6mm; }
+.legend .ci { width: 3.6mm; height: 3.6mm; flex: none; color: var(--muted); }
+
+.foot { margin-top: auto; padding-top: 4mm; display: flex; justify-content: space-between; font-size: 7.2pt; color: var(--muted); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+</svg>
+
+<div class="sheet">
+  <header class="hd">
+    <img class="logo" src="../../public/brand/sinqfy-logo-light.svg" alt="Sinqfy">
+    <div>
+      <p><b>Aula gratuita ou isca</b>, sete etapas da inscrição à compra. O anúncio traz o clique, a inscrição captura o contato e a aula faz a oferta.</p>
+    </div>
+    <span class="count">7 etapas</span>
+  </header>
+
+  <div class="quadro">
+    <div class="flow">
+      <article class="step">
+        <div class="top"><span class="no">01</span><svg class="sicon"><use href="#i-ad"/></svg></div>
+        <h2>Anúncio</h2>
+        <div class="shot">
+          <div class="ad">
+            <div class="ad-img"><span class="play"></span></div>
+            <div class="ad-foot"><span class="ln dk" style="width:62%"></span><span class="ln" style="width:38%"></span></div>
+          </div>
+        </div>
+        <p>Criativo com a chamada da aula gratuita. O clique chega à página.</p>
+        <span class="ar" aria-hidden="true">→</span>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="no">02</span><svg class="sicon"><use href="#i-form"/></svg></div>
+        <h2>Página de inscrição</h2>
+        <div class="shot">
+          <div class="browser">
+            <div class="bbar"><i></i><i></i><i></i></div>
+            <div class="page">
+              <span class="ln dk w75"></span><span class="ln w60"></span>
+              <span class="field"></span><span class="field"></span>
+              <span class="btnm"></span>
+            </div>
+          </div>
+        </div>
+        <p>Nome e e-mail em troca do acesso. O contato entra no CRM na hora.</p>
+        <span class="ar" aria-hidden="true">→</span>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="no">03</span><svg class="sicon"><use href="#i-mail"/></svg></div>
+        <h2>Aquecimento</h2>
+        <div class="shot">
+          <div class="inbox">
+            <div class="inbox-h"><span class="ln" style="width:26%"></span></div>
+            <div class="mail new"><span class="av"></span><span class="tx"><span class="ln w75"></span><span class="ln w40"></span></span><span class="dotmark"></span></div>
+            <div class="mail"><span class="av"></span><span class="tx"><span class="ln w60"></span><span class="ln w40"></span></span></div>
+            <div class="mail"><span class="av"></span><span class="tx"><span class="ln w75"></span><span class="ln w40"></span></span></div>
+          </div>
+        </div>
+        <p>Sequência de e-mails confirma a inscrição e lembra o horário da aula.</p>
+        <span class="ar" aria-hidden="true">→</span>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="no">04</span><svg class="sicon"><use href="#i-video"/></svg></div>
+        <h2>Aula ao vivo</h2>
+        <div class="shot">
+          <div class="player">
+            <span class="cam"></span><span class="live"></span>
+            <span class="play-live"></span>
+            <span class="bar"></span>
+          </div>
+        </div>
+        <p>Aula conduz o público até a oferta, apresentada nos últimos minutos.</p>
+      </article>
+    </div>
+
+    <svg class="connector" viewBox="0 0 253 13" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M225 0 V6 H28 V10.4" vector-effect="non-scaling-stroke"/>
+      <path d="M26.2 9.6 L28 12.6 L29.8 9.6" vector-effect="non-scaling-stroke"/>
+    </svg>
+
+    <div class="flow">
+      <article class="step">
+        <div class="top"><span class="no">05</span><svg class="sicon"><use href="#i-page"/></svg></div>
+        <h2>Página de vendas</h2>
+        <div class="shot">
+          <div class="browser">
+            <div class="bbar"><i></i><i></i><i></i></div>
+            <div class="page">
+              <span class="hero"></span>
+              <span class="ln dk w75"></span><span class="ln w90"></span>
+              <span class="btnm"></span>
+            </div>
+          </div>
+        </div>
+        <p>Oferta com prova, preço e bônus. Leva direto ao checkout.</p>
+        <span class="ar" aria-hidden="true">→</span>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="no">06</span><svg class="sicon"><use href="#i-cart"/></svg></div>
+        <h2>Checkout</h2>
+        <div class="shot">
+          <div class="browser">
+            <div class="bbar"><i></i><i></i><i></i></div>
+            <div class="page">
+              <span class="field"></span><span class="field"></span>
+              <span class="field"></span>
+              <span class="pay"><span></span><span></span></span>
+              <span class="btnm" style="margin-top:1.4mm"></span>
+            </div>
+          </div>
+        </div>
+        <p>Pix ou cartão, com order bump marcado por padrão. Venda aprovada no webhook.</p>
+        <span class="ar" aria-hidden="true">→</span>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="no">07</span><svg class="sicon"><use href="#i-mail"/></svg></div>
+        <h2>E-mails de fechamento</h2>
+        <div class="shot">
+          <div class="inbox">
+            <div class="inbox-h"><span class="ln" style="width:26%"></span></div>
+            <div class="mail new"><span class="av"></span><span class="tx"><span class="ln w75"></span><span class="ln w40"></span></span><span class="dotmark"></span></div>
+            <div class="mail new"><span class="av"></span><span class="tx"><span class="ln w60"></span><span class="ln w40"></span></span><span class="dotmark"></span></div>
+            <div class="mail"><span class="av"></span><span class="tx"><span class="ln w75"></span><span class="ln w40"></span></span></div>
+          </div>
+        </div>
+        <p>Quem não comprou recebe a oferta de novo, com prazo e objeções respondidas.</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="legend" aria-label="Significado dos ícones">
+    <span><svg class="ci"><use href="#i-ad"/></svg>Anúncio</span>
+    <span><svg class="ci"><use href="#i-form"/></svg>Inscrição</span>
+    <span><svg class="ci"><use href="#i-mail"/></svg>E-mail</span>
+    <span><svg class="ci"><use href="#i-video"/></svg>Aula ao vivo</span>
+    <span><svg class="ci"><use href="#i-page"/></svg>Página</span>
+    <span><svg class="ci"><use href="#i-cart"/></svg>Checkout</span>
+  </div>
+
+  <div class="foot">
+    <span>Sinqfy, painel de vendas e tráfego</span>
+    <span>Do clique à compra em sete etapas</span>
+  </div>
+</div>
+</body>
+</html>
