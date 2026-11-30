@@ -120,20 +120,26 @@ ${nav.campaign ? html`<span class="muted" aria-hidden="true">›</span><label cl
 <button class="auto-btn">Ver</button></form>`;
 }
 
+export const GOALS = { sales: { t: 'Faturamento' }, reg: { t: 'Cadastros', cost: 'Custo por cadastro' }, build: { t: '1º app', cost: 'Custo por 1º app' }, pub: { t: 'Publicados', cost: 'Custo por publicação' } };
+
 export function campaignsPage(ctx, p, level, rows, lastSync, funnel = null, nav = { campaigns: [], adsets: [] }) {
   const site = ctx.site, m = v => money(v, site.currency);
   const sum = k => rows.reduce((s, r) => s + (r[k] || 0), 0);
   const spend = sum('spend'), net = sum('net'), sales = sum('sales'), profit = sum('profit'), metaP = sum('metaPurchases'), metaV = sum('metaValue'), leads = sum('metaLeads');
   // Funil self-serve (cadastro, primeiro app, publicação): colunas só quando o site manda esses eventos.
-  const self = rows.some(r => r.regs || r.builds || r.pubs || r.metaRegs || r.metaBuilds || r.metaPubs);
+  // Métrica de conversão do topo: vendas (padrão) ou um evento do produto, para quem não vende direto no anúncio.
+  const want = ctx.q.has('goal') ? ctx.q.get('goal') : site.conv_goal, goal = want && Object.hasOwn(GOALS, want) ? want : 'sales'; // salva por site na rota
+  const self = goal !== 'sales' || rows.some(r => r.regs || r.builds || r.pubs || r.metaRegs || r.metaBuilds || r.metaPubs);
   const hasBuilds = rows.some(r => r.builds || r.metaBuilds), hasPubs = rows.some(r => r.pubs || r.metaPubs);
   const sumOf = f => rows.reduce((s, r) => s + (f(r) || 0), 0);
   const regTotal = sumOf(r => r.regs || r.metaRegs), buildTotal = sumOf(r => r.builds || r.metaBuilds), pubTotal = sumOf(r => r.pubs || r.metaPubs);
   return layout(ctx, `Campanhas · ${site.name}`, html`
 ${pageHead(`${site.name} · Campanhas`, raw('Cada real <em>investido</em>'), raw('<b>Vendas</b> e <b>ROAS</b> vêm dos webhooks (dinheiro confirmado, ligado pela UTM). <b>Compras</b> e <b>ROAS (Meta)</b> são o que a própria Meta atribui ao anúncio, na janela de atribuição da conta. <b>Abriu</b> conta o primeiro anúncio do lead; <b>Participou</b>, todo anúncio que ele viu antes de comprar. <b>Cadastros</b>, <b>1º app</b> e <b>Publicados</b> vêm do webhook de eventos do produto.'), synced(ctx, lastSync))}
 ${toolbar(ctx, p, {}, { compare: false })}
-<div class="toolbar"><nav class="seg" aria-label="Nível">${Object.entries(LEVEL_PT).map(([k, t]) => html`<a href="${link(ctx.q, { level: k === 'campaign' ? null : k, ...(k === 'campaign' && { campaign: null, adset: null, fc: null }), ...(k === 'adset' && { adset: null }) })}"${on(level === k)}>${t}</a>`)}</nav>${drill(ctx, level, nav)}</div>
-<div class="hero">${kpi('c-net', 'Faturamento', net, null, m, { feature: true })}${kpi('c-spend', 'Gastos', spend, null, m)}${kpi('c-roas', 'ROAS', spend ? net / spend : null, null, sx, { tone: tone(spend ? net / spend : null, 1) })}${kpi('c-profit', 'Lucro', profit, null, m, { tone: tone(profit) })}</div>
+<div class="toolbar"><nav class="seg" aria-label="Nível">${Object.entries(LEVEL_PT).map(([k, t]) => html`<a href="${link(ctx.q, { level: k === 'campaign' ? null : k, ...(k === 'campaign' && { campaign: null, adset: null, fc: null }), ...(k === 'adset' && { adset: null }) })}"${on(level === k)}>${t}</a>`)}</nav>${drill(ctx, level, nav)}
+<form method="get" class="row">${hiddenInputs(ctx.q, ['goal'])}<label class="sr" for="goal">Métrica de conversão</label><select id="goal" name="goal" data-submit title="Métrica de conversão dos cartões">${Object.entries(GOALS).map(([k, g]) => html`<option value="${k === 'sales' ? '' : k}"${goal === k ? raw(' selected') : ''}>Conversão: ${g.t}</option>`)}</select><button class="auto-btn">Ver</button></form></div>
+${goal === 'sales' ? html`<div class="hero">${kpi('c-net', 'Faturamento', net, null, m, { feature: true })}${kpi('c-spend', 'Gastos', spend, null, m)}${kpi('c-roas', 'ROAS', spend ? net / spend : null, null, sx, { tone: tone(spend ? net / spend : null, 1) })}${kpi('c-profit', 'Lucro', profit, null, m, { tone: tone(profit) })}</div>`
+  : (n => html`<div class="hero">${kpi('c-goal', GOALS[goal].t, n, null, num, { feature: true })}${kpi('c-spend', 'Gastos', spend, null, m)}${kpi('c-cost', GOALS[goal].cost, n ? spend / n : null, null, m)}${kpi('c-net', 'Faturamento', net, null, m)}</div>`)({ reg: regTotal, build: buildTotal, pub: pubTotal }[goal])}
 ${funnel ? adFunnel(ctx, funnel, m) : ''}
 ${rows.length ? html`<section class="card"><div class="tw"><table class="data mcards"><thead><tr><th>Status</th><th style="text-align:left">${LEVEL_PT[level].slice(0, -1)}</th><th>Orçamento</th><th>Gastos</th><th>Vendas</th><th title="Vendas em que este foi o primeiro anúncio clicado pelo lead (primeiro toque pago)">Abriu</th><th title="Vendas em que este anúncio aparece em alguma visita do lead nos 30 dias antes da compra">Participou</th>${self ? html`<th title="Contas criadas (CompleteRegistration) pelo script ou pelo webhook de eventos do produto">Cadastros</th><th title="Gastos ÷ cadastros">Custo/cadastro</th>${hasBuilds ? html`<th title="Contas que geraram o 1º app (first_build)">1º app</th><th title="1º app ÷ cadastros">Ativação</th>` : ''}${hasPubs ? html`<th title="Aplicativos publicados (app_published)">Publicados</th>` : ''}` : ''}<th>CPA</th><th>Faturamento</th><th>ROAS</th><th>Compras (Meta)</th><th>ROAS (Meta)</th>${leads ? html`<th>Leads (Meta)</th>` : ''}<th>Lucro</th><th>ROI</th><th>CTR</th></tr></thead>
 <tbody>${rows.map(r => html`<tr><td style="text-align:left">${r.unmatched ? html`<span class="badge st-paused">sem gasto</span>` : html`<span class="badge st-${/PAUSED/.test(r.status) ? 'paused' : r.status || 'paused'}">${r.statusPt}</span>`}</td>

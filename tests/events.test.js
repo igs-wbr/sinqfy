@@ -101,6 +101,21 @@ test('funil self-serve: cadastro, 1º app e publicação por campanha e na tela 
   assert.match(page, /Criou conta/, 'etapa no funil dos anúncios');
   assert.match(page, /Gerou 1º app/);
 
+  // Métrica de conversão: escolher Cadastros fica salvo no site; '' volta para faturamento; valor estranho é ignorado.
+  const hero = t => t.match(/class="hero">[\s\S]*?id="c-spend"/)[0];
+  assert.match(hero(page), /Faturamento/, 'padrão é faturamento');
+  assert.match(hero((await req('/sites/ps/campaigns?goal=reg', { cookie: admin })).text), /Cadastros[\s\S]*Custo por cadastro|Cadastros/);
+  assert.equal(DB.sites.get('ps').conv_goal, 'reg');
+  const saved = (await req('/sites/ps/campaigns', { cookie: admin })).text;
+  assert.match(hero(saved), /Cadastros/, 'abre na métrica salva');
+  assert.match(saved, /Custo por cadastro/);
+  assert.match(saved, /<option value="reg" selected>/);
+  await req('/sites/ps/campaigns?goal=__proto__', { cookie: admin });
+  assert.equal(DB.sites.get('ps').conv_goal, 'reg', 'valor fora da lista não grava');
+  await req('/sites/ps/campaigns?goal=', { cookie: admin });
+  assert.equal(DB.sites.get('ps').conv_goal, '');
+  assert.match(hero((await req('/sites/ps/campaigns', { cookie: admin })).text), /Faturamento/);
+
   const funnels = (await req('/sites/ps/funnels', { cookie: admin })).text;
   assert.match(funnels, /Criaram conta/);
   assert.match(funnels, /Geraram o 1º app/);
