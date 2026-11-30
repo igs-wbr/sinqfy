@@ -9,6 +9,18 @@
         "src/server.js"
       ],
       "port": 8080
+    },
+    {
+      "name": "lp-sinqfy",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--directory",
+        "C:/AI CONTENT FACTORY/clientes/sinqfy/conteudos/landing-page"
+      ],
+      "port": 4321
     }
   ]
 }

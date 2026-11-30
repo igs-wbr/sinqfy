@@ -233,6 +233,10 @@ export function integrationsPage(ctx, originUrl, d, msg, err) {
   // Conectada: já mandou webhook ou tem segredo salvo. É a primeira escolhida nos seletores.
   const hooked = Object.fromEntries((d.hooked || []).map(x => [x.platform, Number(x.ts)]));
   const conn = HOOK_KEYS.filter(k => secrets[k] || hooked[k]).sort((a, b) => (hooked[b] || 0) - (hooked[a] || 0));
+  // Na lista de conectadas entram também os webhooks que têm tela própria (eventos do produto, personalizado, planilha).
+  const OWN = { events: 'site', custom: 'custom', sheets: 'sheets' };
+  const connAll = [...conn, ...Object.keys(OWN).filter(k => secrets[k] || hooked[k])];
+  const savedSecrets = Object.keys(SIGNED).filter(k => secrets[k]);
   const ic = (id, name) => html`<span class="tile-ic${Object.hasOwn(BRANDS, name) ? ' brand' : ''}" style="view-transition-name:ic-${id}">${Object.hasOwn(BRANDS, name) ? raw(brandSvg(name, 24)) : icon(name, 22)}</span>`;
   const parts = [
     ['site', 'Rastreamento no site', 'globe', 'Snippet, UTMs e eventos de conversão.', st(null, 'Copiar e colar'), html`
@@ -271,16 +275,20 @@ Content-Type: application/json
   "created_at": "2026-11-28T18:20:00-03:00",
   "props": { "credits_used": 10 }
 }`}</code></pre>
-<p class="muted" style="margin:0">Assinatura opcional: <code>X-Rastro-Signature: sha256=HMAC-SHA256(corpo)</code> com o segredo em <a href="#plataformas">Segredos de assinatura</a>, no campo Eventos do produto.</p></section>`],
+<p class="muted" style="margin:0">Assinatura opcional: <code>X-Rastro-Signature: sha256=HMAC-SHA256(corpo)</code> com o segredo em <a href="#plataformas">Segredos de assinatura</a>, no campo Eventos do produto. ${st(secrets.events ? true : null, secrets.events ? 'segredo salvo: assinatura obrigatória' : 'sem segredo')}</p></section>`],
     ['plataformas', 'Plataformas de venda', 'link', 'Webhooks de Hotmart, Kiwify, Shopify, Stripe e outras.', lastHook ? st(!!lastHook.ok, `Último webhook: ${time(lastHook.ts)}`) : st(false, 'Nenhum webhook ainda'), html`
-<section class="card"><h2>Plataformas conectadas</h2>${conn.length ? html`<div class="conn">${conn.map(k => html`<label for="pk-hook-${k}">${storeLogo(k)}<b>${PLATFORMS[k]}</b>
-${SIGNED[k] ? html`<span class="tag ${secrets[k] ? 'ok' : 'warn'}">${secrets[k] ? 'segredo salvo' : 'sem segredo'}</span>` : ''}<span class="muted">${hooked[k] ? `último webhook ${time(hooked[k])}` : 'aguardando o primeiro webhook'}</span></label>`)}</div>`
+<section class="card"><h2>Plataformas conectadas</h2>${connAll.length ? html`<div class="conn">${connAll.map(k => {
+    const body = html`${storeLogo(k)}<b>${PLATFORMS[k]}</b>
+${SIGNED[k] ? html`<span class="tag ${secrets[k] ? 'ok' : 'warn'}">${secrets[k] ? 'segredo salvo' : 'sem segredo'}</span>` : ''}<span class="muted">${hooked[k] ? `último webhook ${time(hooked[k])}` : 'aguardando o primeiro webhook'}</span>`;
+    return Object.hasOwn(OWN, k) ? html`<a href="#${OWN[k]}">${body}</a>` : html`<label for="pk-hook-${k}">${body}</label>`;
+  })}</div>`
   : html`<p class="empty">Nenhuma plataforma conectada ainda. Escolha a loja abaixo, cadastre a URL nela e, se houver, salve o segredo.</p>`}</section>
 <section class="card"><h2>URLs dos webhooks</h2><p class="muted">Cadastre a URL como webhook (eventos de compra, reembolso e chargeback) na plataforma. O token na URL identifica este site. A venda é ligada ao clique pelo <code>rid</code> que o snippet põe no link de checkout (Hotmart em <code>xcod</code>, Kiwify e OnProfit em <code>sck</code>, Stripe em <code>client_reference_id</code>, Asaas em <code>externalReference</code>).</p>
 ${picker('hook', HOOK_KEYS, k => html`<div class="platform"><div class="row between"><span class="lbl">${PLATFORMS[k]}</span>${SIGNED[k] ? html`<span class="tag ${secrets[k] ? 'ok' : 'warn'}">${secrets[k] ? 'assinatura conferida' : 'sem assinatura'}</span>` : ''}</div><pre><code>${originUrl}/hooks/${hookToken(s, k)}/${k}</code></pre></div>`, conn[0])}
 <form method="post" action="${act('plataformas')}" class="row" style="margin-top:12px"><input type="hidden" name="action" value="rotate"><button class="danger">Gerar novo token</button><span class="muted">as URLs antigas param de funcionar</span></form></section>
 <section class="card"><h2>Segredos de assinatura</h2><form method="post" action="${act('plataformas')}" class="stack" style="margin-top:10px;max-width:none"><input type="hidden" name="action" value="secrets">
 <p class="muted" style="margin:0">Com o segredo, o Sinqfy recusa webhooks sem a assinatura da plataforma. Cada plataforma tem a sua URL, então a de uma não serve para outra. Campo vazio mantém o atual; digite <code>-</code> para apagar.</p>
+<p style="margin:0">Salvos: ${savedSecrets.length ? savedSecrets.map((k, i) => html`${i ? ', ' : ''}<b>${PLATFORMS[k]}</b>`) : html`<span class="muted">nenhum</span>`}</p>
 ${picker('sec', Object.keys(SIGNED), k => html`<label class="f" style="max-width:420px">${SIGNED[k]}<input name="secret_${k}" type="password" autocomplete="off" placeholder="${secrets[k] ? '•••••• (configurado)' : 'não configurado'}"></label>`, conn.find(k => Object.hasOwn(SIGNED, k)))}
 <div><button>Salvar segredos</button></div></form></section>
 <section class="card"><h2>Últimos webhooks</h2>${d.logs.length ? html`<div class="tw"><table class="data txt"><thead><tr><th>Quando</th><th>Plataforma</th><th>Pedido</th><th>Resultado</th></tr></thead><tbody>${d.logs.map(l => html`<tr><td style="text-align:left">${time(l.ts)}</td><td>${PLATFORMS[l.platform] ?? l.platform}</td><td><code>${l.order_id || '-'}</code></td><td class="${l.ok ? '' : 'neg'}" style="white-space:normal">${l.message}</td></tr>`)}</tbody></table></div>` : html`<p class="empty">Nenhum webhook recebido ainda.</p>`}</section>`],
