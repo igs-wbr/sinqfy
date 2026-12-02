@@ -1,0 +1,402 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sinqfy: guia do iniciante</title><style>@font-face{font-family:Figtree;src:url(../../public/fonts/figtree.woff2) format("woff2");font-weight:300 900}
+@font-face{font-family:Bricolage;src:url(../../public/fonts/bricolage-grotesque.woff2) format("woff2");font-weight:200 800}
+@font-face{font-family:Mono;src:url(../../public/fonts/jetbrains-mono.woff2) format("woff2");font-weight:100 800}
+@page{size:A4;margin:15mm 16mm 17mm;@bottom-left{content:"Sinqfy · Guia do iniciante";font:7.5pt Figtree;color:#6B6B70}@bottom-right{content:counter(page);font:7.5pt Figtree;color:#6B6B70}}
+body{font-family:Figtree,sans-serif;font-size:9.6pt;line-height:1.5;color:#171717}
+h1{font-family:Bricolage;font-size:24pt;line-height:1.08;margin:0 0 5mm}
+h2{font-family:Bricolage;font-size:14pt;margin:7mm 0 2.5mm;break-after:avoid}
+h3{font-size:11pt;margin:5mm 0 2mm;break-after:avoid}
+a{color:#0E58DB;text-decoration:none}
+code{font-family:Mono,monospace;font-size:8.4pt;background:#F3F3F5;border:1px solid #E4E4E7;border-radius:4px;padding:0 1.2mm;overflow-wrap:anywhere}
+pre{background:#F3F3F5;border:1px solid #E4E4E7;border-radius:6px;padding:3mm;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid}
+pre code{border:0;padding:0;background:none}
+table{border-collapse:collapse;width:100%;margin:2mm 0 4mm;font-size:8.6pt;break-inside:auto}
+th,td{border-bottom:1px solid #E4E4E7;padding:1.6mm 2mm;text-align:left;vertical-align:top}
+th{background:#F7F7F8;font-weight:600}tr{break-inside:avoid}
+blockquote{margin:3mm 0;padding:2mm 4mm;border-left:3px solid #0E58DB;background:#F4F7FE;color:#333}
+img{max-width:100%;display:block;margin:3mm 0}
+ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{margin-right:2mm}</style></head><body><h1>Guia do iniciante: do zero ao rastreamento funcionando</h1>
+<p>Para quem nunca configurou rastreamento. Siga na ordem; cada etapa termina com um sinal claro de que deu certo.</p>
+<p>O caminho padrão <strong>não pede Cloudflare nem domínio <code class="notranslate">t.</code></strong>: o script vem do próprio painel, o visitante é contado por um código diário e a venda casa com o anúncio pela UTM. O domínio próprio é uma melhoria para depois (<a href="#depois-do-básico-quando-quiser">Depois do básico</a>).</p>
+<p><img src="../img/caminho-do-iniciante.svg" alt="As 6 etapas: servidor, site, script, Meta, vendas e teste final; o domínio t. fica para depois" style="max-width: 100%;"></p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Obrigatória?</th>
+<th>Tempo estimado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Painel no ar (servidor)</td>
+<td>Sim</td>
+<td>1 a 3 h (a parte mais técnica)</td>
+</tr>
+<tr>
+<td>2. Cadastrar o site</td>
+<td>Sim</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>3. Script no site</td>
+<td>Sim</td>
+<td>10 a 20 min</td>
+</tr>
+<tr>
+<td>4. Meta: pixel, UTM e gastos</td>
+<td>Sim</td>
+<td>30 a 60 min</td>
+</tr>
+<tr>
+<td>5. Plataforma de venda</td>
+<td>Sim</td>
+<td>10 a 20 min</td>
+</tr>
+<tr>
+<td>6. Teste final</td>
+<td>Recomendada</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>Domínio próprio <code class="notranslate">t.</code></td>
+<td>Opcional, depois</td>
+<td>10 min + espera do DNS</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Tempos estimados para quem nunca fez, sem contar a espera de aprovação de contas.</p>
+<h2 id="antes-de-começar-o-que-você-precisa-ter">Antes de começar: o que você precisa ter</h2>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Um domínio próprio</strong> (ex.: <code class="notranslate">meusite.com.br</code>), com acesso ao lugar onde ele foi comprado (Registro.br, Hostinger, GoDaddy).</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Um servidor</strong> (ex.: conta na Oracle Cloud, grátis, pede cartão só para verificar; outras opções em <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md">onde hospedar</a>).</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Conta na Cloudflare</strong> (grátis): só se for publicar o painel pelo túnel da Cloudflare ou quiser o domínio próprio <code class="notranslate">t.</code> depois. Sem ela, o painel sai com HTTPS pelo Caddy (<a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md#os-tr%C3%AAs-jeitos-de-publicar-o-painel">hospedagem</a>).</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Business Manager da Meta</strong> com um pixel (conjunto de dados) e a conta de anúncios.</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Acesso de administrador</strong> à plataforma de venda (Hotmart, Kiwify, Eduzz, Shopify, WooCommerce ou Stripe).</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Acesso para editar o site (WordPress, Elementor, Google Tag Manager ou o HTML).</li>
+</ul>
+<h2 id="onde-pegar-cada-coisa">Onde pegar cada coisa</h2>
+<p>A tabela que você vai consultar o tempo todo. Os nomes de menu das plataformas mudam de vez em quando; se não achar, procure pela palavra em negrito.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>O que</th>
+<th>Onde pegar</th>
+<th>Onde colar no Sinqfy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID do pixel</strong></td>
+<td>Meta: Gerenciador de Eventos → Fontes de dados → seu pixel. É o número embaixo do nome</td>
+<td>Primeiros passos → passo 3</td>
+</tr>
+<tr>
+<td><strong>Token da Conversions API</strong></td>
+<td>Gerenciador de Eventos → seu pixel → Configurações → <strong>API de Conversões</strong> → Gerar token de acesso</td>
+<td>Primeiros passos → passo 3</td>
+</tr>
+<tr>
+<td><strong>Código de teste da Meta</strong> (opcional)</td>
+<td>Gerenciador de Eventos → seu pixel → <strong>Testar eventos</strong> → código <code class="notranslate">TEST...</code></td>
+<td>Integrações → 7 · Meta: envio server-side</td>
+</tr>
+<tr>
+<td><strong>ID da conta de anúncios</strong></td>
+<td>Gerenciador de Anúncios: o número depois de <code class="notranslate">act=</code> no endereço da página (use com <code class="notranslate">act_</code> na frente)</td>
+<td>Integrações → 6 · Meta Ads</td>
+</tr>
+<tr>
+<td><strong>Token de leitura dos anúncios</strong></td>
+<td>Configurações do negócio → Usuários → <strong>Usuários do sistema</strong> → Gerar token, permissão <code class="notranslate">ads_read</code>, com a conta de anúncios atribuída</td>
+<td>Integrações → 6 · Meta Ads</td>
+</tr>
+<tr>
+<td><strong>URL de webhook de vendas</strong></td>
+<td>Já vem pronta no Sinqfy</td>
+<td>Integrações → 2 · Plataformas de venda → cole na plataforma</td>
+</tr>
+<tr>
+<td><strong>Hottok da Hotmart</strong> (assinatura)</td>
+<td>Hotmart: Ferramentas → <strong>Webhook</strong> → Autenticação</td>
+<td>Integrações → 2 · Plataformas de venda → Segredos de assinatura</td>
+</tr>
+<tr>
+<td><strong>ID de medição do GA4</strong> (opcional)</td>
+<td>Google Analytics: Administrador → <strong>Fluxos de dados</strong> → seu site → <code class="notranslate">G-...</code></td>
+<td>Integrações → 8 · GA4</td>
+</tr>
+<tr>
+<td><strong>Segredo do Measurement Protocol</strong> (opcional)</td>
+<td>Mesmo fluxo de dados → <strong>Chaves secretas da API do Measurement Protocol</strong> → Criar</td>
+<td>Integrações → 8 · GA4</td>
+</tr>
+<tr>
+<td><strong>ID da conta do WhatsApp Business</strong> (opcional)</td>
+<td>Gerenciador do WhatsApp → Configurações da conta → <strong>ID da conta</strong></td>
+<td>WhatsApp → Cloud API</td>
+</tr>
+<tr>
+<td><strong>Chave secreta do app</strong> (opcional)</td>
+<td>developers.facebook.com → seu app → Configurações do app → <strong>Básico</strong> → Chave secreta do aplicativo</td>
+<td>WhatsApp → Cloud API</td>
+</tr>
+<tr>
+<td><strong>ID do número de telefone</strong> (opcional)</td>
+<td>developers.facebook.com → seu app → WhatsApp → <strong>Configuração da API</strong></td>
+<td>WhatsApp → Cloud API</td>
+</tr>
+<tr>
+<td><strong>Token de envio do WhatsApp</strong> (opcional)</td>
+<td>Usuário do sistema com a permissão <code class="notranslate">whatsapp_business_messaging</code> → Gerar token</td>
+<td>WhatsApp → Cloud API</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<blockquote>
+<p>Token é senha. Cole só no Sinqfy, nunca em grupo, print ou e-mail.</p>
+</blockquote>
+<h2 id="etapa-1-painel-no-ar">Etapa 1: painel no ar</h2>
+<p>O Sinqfy roda num servidor seu, ligado 24 horas. Siga o <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/deploy-oracle.md">guia da Oracle</a> (servidor grátis). Para publicar o painel, use o túnel do <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/guia-cloudflare.md">guia da Cloudflare</a> ou, sem Cloudflare, o Caddy (<a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md#os-tr%C3%AAs-jeitos-de-publicar-o-painel">hospedagem</a>).</p>
+<p><strong>Deu certo quando:</strong> você abre <code class="notranslate">https://app.seudominio.com.br</code> e entra com o e-mail e a senha que pôs no <code class="notranslate">.env</code>.</p>
+<h2 id="etapa-2-cadastrar-o-site">Etapa 2: cadastrar o site</h2>
+<ol>
+<li>No menu de baixo, <strong>Sites</strong> → <strong>Novo site</strong>.</li>
+<li>Preencha: <strong>id</strong> (curto, sem espaço, ex.: <code class="notranslate">loja</code>), <strong>nome</strong>, <strong>fuso horário</strong> e <strong>moeda</strong>.</li>
+<li>Abra o site criado → <strong>Configurações</strong> → em <strong>Domínios do site</strong>, escreva o domínio (ex.: <code class="notranslate">meusite.com.br</code>). Assim o Sinqfy recusa eventos de sites que não são seus.</li>
+<li>Se paga imposto sobre o faturamento, preencha a porcentagem: ela sai do lucro.</li>
+</ol>
+<p><strong>Deu certo quando:</strong> o site aparece no seletor do topo do menu e o assistente <strong>Primeiros passos</strong> abre com o passo 1 verde.</p>
+<h2 id="etapa-3-colar-o-script-no-site">Etapa 3: colar o script no site</h2>
+<ol>
+<li>
+<p><strong>Primeiros passos</strong> → passo 2 → copie o código. Ele é assim (o endereço é o do seu painel; com domínio próprio, vira o <code class="notranslate">t.</code> do seu site):</p>
+<div class="highlight highlight-text-html-basic"><pre class="notranslate"><span class="pl-kos">&lt;</span><span class="pl-ent">script</span> <span class="pl-c1">defer</span> <span class="pl-c1">data-site</span>="<span class="pl-s">loja</span>" <span class="pl-c1">src</span>="<span class="pl-s">https://app.seudominio.com.br/s.js</span>"<span class="pl-kos">&gt;</span><span class="pl-kos">&lt;/</span><span class="pl-ent">script</span><span class="pl-kos">&gt;</span></pre></div>
+</li>
+<li>
+<p>Cole no <code class="notranslate">&lt;head&gt;</code> de <strong>todas as páginas</strong>:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Onde o site está</th>
+<th>Como colar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WordPress</td>
+<td>Plugin <strong>WPCode</strong> (ou "Insert Headers and Footers") → Cabeçalho</td>
+</tr>
+<tr>
+<td>Elementor</td>
+<td>Elementor → <strong>Código personalizado</strong> → Adicionar novo → local: <code class="notranslate">&lt;head&gt;</code></td>
+</tr>
+<tr>
+<td>Google Tag Manager</td>
+<td>Nova tag → <strong>HTML personalizado</strong> → acionador <strong>All Pages</strong> → Publicar</td>
+</tr>
+<tr>
+<td>Página HTML</td>
+<td>Dentro de <code class="notranslate">&lt;head&gt;...&lt;/head&gt;</code> em cada página</td>
+</tr>
+<tr>
+<td>Construtor de página (Hotmart Pages, Greatpages, etc.)</td>
+<td>Campo de <strong>scripts no cabeçalho</strong> ou "código de rastreamento"</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</li>
+<li>
+<p>Abra o seu site numa <strong>aba anônima</strong> (o Sinqfy ignora <code class="notranslate">localhost</code>).</p>
+</li>
+</ol>
+<p><strong>Deu certo quando:</strong> o passo 2 fica verde com "Primeiro evento recebido" e a visita aparece em <strong>Eventos</strong>.</p>
+<blockquote>
+<p><strong>LGPD:</strong> se o site tem banner de cookies, use <code class="notranslate">data-consent="required"</code> no script e chame <code class="notranslate">rastro('consent')</code> quando a pessoa aceitar. Antes disso, só a contagem anônima.</p>
+</blockquote>
+<h2 id="etapa-4-conectar-a-meta">Etapa 4: conectar a Meta</h2>
+<h3 id="41-pixel-e-conversions-api-envio-pelo-servidor">4.1 Pixel e Conversions API (envio pelo servidor)</h3>
+<ol>
+<li>Pegue o <strong>ID do pixel</strong> e gere o <strong>token da Conversions API</strong> (veja <a href="#onde-pegar-cada-coisa">Onde pegar cada coisa</a>).</li>
+<li><strong>Primeiros passos</strong> → passo 3 → cole os dois → <strong>Salvar</strong> → <strong>Testar conexão</strong>.</li>
+</ol>
+<p><strong>Deu certo quando:</strong> aparece "Pixel conectado". Em <strong>Eventos</strong>, os eventos novos ganham o selo verde da Meta.</p>
+<blockquote>
+<p>Já usa o pixel no navegador? Mantenha. Para não contar em dobro, use <code class="notranslate">data-pixel="mirror"</code> no script e apague a linha <code class="notranslate">fbq('track','PageView')</code> do código do pixel: o Sinqfy repete cada evento no pixel com o mesmo id, e a Meta conta uma vez só.</p>
+</blockquote>
+<h3 id="42-utm-em-todos-os-anúncios">4.2 UTM em todos os anúncios</h3>
+<p>Sem isso, o Sinqfy não sabe qual anúncio vendeu. No <strong>Gerenciador de Anúncios</strong>, em cada anúncio → <strong>Rastreamento</strong> → <strong>Parâmetros de URL</strong>, cole:</p>
+<pre class="notranslate"><code class="notranslate">utm_source=FB&amp;utm_campaign={{campaign.name}}|{{campaign.id}}&amp;utm_medium={{adset.name}}|{{adset.id}}&amp;utm_content={{ad.name}}|{{ad.id}}&amp;utm_term={{placement}}
+</code></pre>
+<p>Dica: selecione vários anúncios de uma vez e edite em massa. Depois de conectar os gastos (4.3), <strong>Primeiros passos → UTM nos anúncios</strong> lista sozinho os anúncios ativos sem a UTM certa, com o texto para colar. O Sinqfy só lê os anúncios: quem altera é você.</p>
+<h3 id="43-gastos-dos-anúncios-somente-leitura">4.3 Gastos dos anúncios (somente leitura)</h3>
+<ol>
+<li>Crie o <strong>usuário do sistema</strong> e o token com <code class="notranslate">ads_read</code> (veja a tabela).</li>
+<li><strong>Integrações</strong> → <strong>6 · Meta Ads</strong> → ID da conta (<code class="notranslate">act_...</code>) e token → Salvar.</li>
+</ol>
+<p><strong>Deu certo quando:</strong> a primeira sincronização traz 30 dias de gasto e a tela <strong>Campanhas</strong> mostra as suas campanhas. Depois disso, atualiza sozinha a cada hora.</p>
+<h2 id="etapa-5-conectar-a-plataforma-de-venda">Etapa 5: conectar a plataforma de venda</h2>
+<p>O jeito mais fácil: <strong>Primeiros passos</strong> → passo 4 → escolha a sua plataforma. O assistente mostra a URL, onde cadastrar, que eventos marcar e avisa quando o primeiro webhook chegar (ou se chegou com erro).</p>
+<p>Se preferir fazer à mão:</p>
+<ol>
+<li>
+<p><strong>Integrações</strong> → <strong>2 · Plataformas de venda</strong> → copie a URL da sua plataforma.</p>
+</li>
+<li>
+<p>Cole na plataforma:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Plataforma</th>
+<th>Onde cadastrar</th>
+<th>Eventos para marcar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hotmart</strong></td>
+<td>Ferramentas → <strong>Webhook</strong> (versão 2.0) → Cadastrar</td>
+<td>Compra aprovada, completa, boleto impresso, atrasada, cancelada, reembolsada, chargeback</td>
+</tr>
+<tr>
+<td><strong>Kiwify</strong></td>
+<td>Apps → <strong>Webhooks</strong> → Criar</td>
+<td>Compra aprovada, Pix e boleto gerados, recusada, reembolso, chargeback</td>
+</tr>
+<tr>
+<td><strong>Eduzz</strong></td>
+<td>Área de integrações → <strong>Webhook</strong></td>
+<td>Fatura paga, aberta, cancelada, reembolsada</td>
+</tr>
+<tr>
+<td><strong>Shopify</strong></td>
+<td>Configurações → Notificações → <strong>Webhooks</strong> (formato JSON)</td>
+<td>Pagamento do pedido e Atualização do pedido</td>
+</tr>
+<tr>
+<td><strong>WooCommerce</strong></td>
+<td>WooCommerce → Configurações → Avançado → <strong>Webhooks</strong></td>
+<td>Pedido atualizado</td>
+</tr>
+<tr>
+<td><strong>Stripe</strong></td>
+<td>Developers → <strong>Webhooks</strong> → Add endpoint</td>
+<td><code class="notranslate">checkout.session.completed</code>, <code class="notranslate">checkout.session.async_payment_succeeded</code>, <code class="notranslate">async_payment_failed</code>, <code class="notranslate">charge.refunded</code>, <code class="notranslate">charge.dispute.created</code></td>
+</tr>
+<tr>
+<td>Outra</td>
+<td>Use o <strong>webhook personalizado</strong> ou o <strong>Google Sheets</strong> em Integrações</td>
+<td></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</li>
+<li>
+<p>Recomendado: cadastre o <strong>segredo de assinatura</strong> (Hottok na Hotmart, segredo do webhook nas outras) em <strong>Integrações → 2 · Plataformas de venda → Segredos de assinatura</strong>. Assim ninguém consegue inventar venda.</p>
+</li>
+<li>
+<p>Faça um <strong>pedido de teste</strong> (ou use o botão de teste da plataforma).</p>
+</li>
+</ol>
+<p><strong>Deu certo quando:</strong> o assistente mostra "Webhook recebido" e o pedido aparece em <strong>Pedidos</strong>. A coluna <strong>Origem</strong> diz como a venda casou: sem domínio próprio, o esperado é "UTM"; com o domínio <code class="notranslate">t.</code>, "Clique (rid)", o melhor resultado.</p>
+<h2 id="etapa-6-teste-final">Etapa 6: teste final</h2>
+<ol>
+<li>Abra o seu site numa aba anônima com um clique de teste no endereço:<br>
+<code class="notranslate">https://meusite.com.br/?utm_source=FB&amp;utm_campaign=Teste|123&amp;fbclid=teste123</code></li>
+<li>Clique no botão de compra e faça um pedido de teste.</li>
+<li>Volte a <strong>Primeiros passos</strong>.</li>
+</ol>
+<p><strong>Deu certo quando:</strong> o passo 5 mostra as duas linhas verdes: eventos do site (com domínio próprio: visitante com cookie <code class="notranslate">_rid</code>) e envios aceitos pela Meta. Em <strong>Pedidos</strong>, a venda tem origem "UTM" (ou "Clique (rid)" com domínio próprio).</p>
+<p>Pronto: o rastreamento está completo.</p>
+<h2 id="depois-do-básico-quando-quiser">Depois do básico (quando quiser)</h2>
+<h3 id="domínio-próprio-t-mais-precisão">Domínio próprio (<code class="notranslate">t.</code>): mais precisão</h3>
+<p>Opcional. Faça quando o básico estiver funcionando.</p>
+<p>É o que faz o cookie durar 400 dias, inclusive no iPhone, e o rastreamento passar pelos bloqueadores.</p>
+<ol>
+<li>
+<p><strong>Primeiros passos</strong> → <strong>Domínio próprio (opcional)</strong> → digite o domínio do seu site. Pode digitar só <code class="notranslate">meusite.com.br</code>: o <code class="notranslate">t.</code> entra sozinho.</p>
+</li>
+<li>
+<p>O Sinqfy mostra um registro para criar. Vá ao <strong>DNS do seu domínio</strong> (na Cloudflare: seu domínio → <strong>DNS</strong> → <strong>Records</strong> → <strong>Add record</strong>) e crie:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Nome</th>
+<th>Destino</th>
+<th>Proxy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CNAME</td>
+<td><code class="notranslate">t</code></td>
+<td>o destino que o Sinqfy mostrou</td>
+<td>desligado (nuvem cinza)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+</li>
+<li>
+<p>Volte e clique em <strong>Verificar agora</strong>. A propagação leva de minutos a algumas horas; a tela confere sozinha a cada 5 minutos.</p>
+</li>
+</ol>
+<p><strong>Deu certo quando:</strong> o domínio mostra o selo <strong>Ativo</strong>. Troque o script do site pelo novo código do passo 2 (agora com o <code class="notranslate">t.</code>).</p>
+<blockquote>
+<p>Se você é o dono da instalação e o domínio é o mesmo do painel, o <code class="notranslate">t.seudominio</code> já foi criado pelo Worker no <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/guia-cloudflare.md#parte-3-worker-da-borda-tseudominio">guia da Cloudflare</a> e não precisa de CNAME.</p>
+</blockquote>
+<h3 id="outros-recursos">Outros recursos</h3>
+<ul>
+<li><strong>WhatsApp:</strong> troque o link <code class="notranslate">wa.me</code> do botão por um <strong>link rastreável</strong> (tela WhatsApp). Com a Cloud API oficial, as conversas chegam no Sinqfy ligadas ao anúncio. Detalhes em <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/integracoes.md#7-whatsapp">Integrações, seção 7</a>.</li>
+<li><strong>CRM:</strong> formulários do site viram leads sozinhos. Monte as colunas do seu processo e ligue um evento à coluna "Qualificado" para a Meta aprender quem vira cliente.</li>
+<li><strong>Recursos opcionais</strong> (Configurações → Recursos): recuperação de boleto e Pix pelo WhatsApp, públicos para remarketing, retenção de vídeo, robô por palavra-chave e checkout com Pix. O que cada um faz está no <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/manual.md#recursos-que-cada-site-liga-ou-desliga">manual</a>.</li>
+<li><strong>Equipe e clientes:</strong> convide pessoas em <strong>Equipe</strong> (Dono, Gestor ou Cliente) ou mande o <strong>link público</strong> de tráfego.</li>
+</ul>
+<h2 id="deu-errado-problemas-comuns">Deu errado? Problemas comuns</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Sintoma</th>
+<th>Causa provável</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Passo 2 (script) não fica verde</td>
+<td>Script no lugar errado, cache do site ou teste no <code class="notranslate">localhost</code></td>
+<td>Confira o script no código-fonte da página (Ctrl+U, procure <code class="notranslate">s.js</code>), limpe o cache do WordPress e teste numa aba anônima</td>
+</tr>
+<tr>
+<td>Domínio fica em "Aguardando DNS"</td>
+<td>CNAME com nome errado ou com proxy ligado</td>
+<td>Nome é só <code class="notranslate">t</code>, destino exatamente o mostrado, nuvem <strong>cinza</strong>. Espere até algumas horas</td>
+</tr>
+<tr>
+<td>"Testar conexão" da Meta falha</td>
+<td>Token de outro pixel ou expirado</td>
+<td>Gere um token novo no mesmo pixel do ID informado</td>
+</tr>
+<tr>
+<td>Webhook com erro 401</td>
+<td>Segredo de assinatura diferente do da plataforma</td>
+<td>Copie de novo o segredo da plataforma ou apague o do Sinqfy para testar</td>
+</tr>
+<tr>
+<td>Webhook com erro 404</td>
+<td>URL incompleta ou de outra plataforma</td>
+<td>Copie de novo a URL da plataforma certa em Integrações</td>
+</tr>
+<tr>
+<td>Venda com origem "Sem origem"</td>
+<td>Link de compra sem <code class="notranslate">rid</code> e sem UTM</td>
+<td>Confira se o botão de compra é um link (<code class="notranslate">&lt;a href&gt;</code>) para o checkout e se o anúncio tem a UTM. Para link que o Sinqfy não reconhece sozinho, adicione o atributo <code class="notranslate">data-rastro-rid</code></td>
+</tr>
+<tr>
+<td>Eventos do Safari duram pouco</td>
+<td>Site principal fora da Cloudflare</td>
+<td>Para os 400 dias no Safari, o site principal também precisa passar pela Cloudflare</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Ainda travado? Abra a tela <strong>Eventos</strong>: ela mostra cada evento, o que foi enviado e a resposta da Meta.</p></body></html>
