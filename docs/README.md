@@ -29,4 +29,4 @@
 |---|---|
 | [img/fluxo-dos-dados.svg](img/fluxo-dos-dados.svg) | Do clique no anúncio até a venda voltar para a Meta |
 | [img/hospedagem.svg](img/hospedagem.svg) | Onde cada peça roda: Cloudflare e VPS da Oracle |
-| [img/caminho-do-iniciante.svg](img/caminho-do-iniciante.svg) | As 7 etapas da configuração |
+| [img/caminho-do-iniciante.svg](img/caminho-do-iniciante.svg) | As 6 etapas da configuração e o domínio t. opcional |

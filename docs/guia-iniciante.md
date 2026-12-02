@@ -4,6 +4,8 @@ Para quem nunca configurou rastreamento. Siga na ordem; cada etapa termina com u
 
 O caminho padrão **não pede Cloudflare nem domínio `t.`**: o script vem do próprio painel, o visitante é contado por um código diário e a venda casa com o anúncio pela UTM. O domínio próprio é uma melhoria para depois ([Depois do básico](#depois-do-básico-quando-quiser)).
 
+![As 6 etapas: servidor, site, script, Meta, vendas e teste final; o domínio t. fica para depois](img/caminho-do-iniciante.svg)
+
 | Etapa | Obrigatória? | Tempo estimado |
 |---|---|---|
 | 1. Painel no ar (servidor) | Sim | 1 a 3 h (a parte mais técnica) |
