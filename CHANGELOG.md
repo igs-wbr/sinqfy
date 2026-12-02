@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.4.1] - 2026-12-01
+
+### Novo
+- Página de resgate da licença (`/licenca`, só na instalação que vende): depois que a chave aparece, um bloco oferece a revisão do rastreamento em 30 min (R$ 97) com o link de 1 clique da Hubla.
+
 ## [1.4.0] - 2026-12-01
 
 ### Novo

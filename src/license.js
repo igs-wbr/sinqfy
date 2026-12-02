@@ -13,6 +13,8 @@ export const BUY_URL = 'https://pay.hub.la/g7FNkfPdKTNHTKrkSC7E';
 /** Onde o comprador pega a chave depois de pagar (src/routes/store.js, na instalação do autor). */
 export const REDEEM_URL = 'https://painel.sinqfy.app/licenca';
 /** Pacote da versão mais recente (.github/workflows/release.yml) e instalador de um comando (deploy/instalar.sh). */
+// Upsell da revisão de 30 min (Hubla, link de 1 clique), mostrado em /licenca depois que a chave aparece.
+export const UPSELL_URL = 'https://pay.hubla.com.br/XUlJNX3DTnqU30iSr2iC/upsell';
 export const DOWNLOAD_URL = 'https://github.com/igs-wbr/sinqfy/releases/latest/download/sinqfy.zip';
 export const INSTALL_CMD = 'curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash';
 

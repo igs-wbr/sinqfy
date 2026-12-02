@@ -35,12 +35,15 @@ test('pago: chave válida, resgate só com e-mail e pedido certos, sem e-mail gr
   assert.equal(rows.length, 1);
   assert.doesNotMatch(JSON.stringify(rows), /exemplo\.com|Ana|Lima/i, 'nada pessoal em claro');
 
-  assert.equal((await redeem('ana@exemplo.com', 'PED-99')).status, 404);
+  const miss = await redeem('ana@exemplo.com', 'PED-99');
+  assert.equal(miss.status, 404);
+  assert.ok(!miss.text.includes('/upsell'), 'sem chave, sem upsell');
   assert.equal((await redeem('outra@exemplo.com', 'PED-77')).status, 404);
   for (const [email, order] of [[' ANA@exemplo.com ', 'PED-77'], ['pagador@exemplo.com', 'inv-1']]) {
     const ok = await redeem(email, order);
     assert.equal(ok.status, 200);
     const key = /<textarea[^>]*>([^<]+)<\/textarea>/.exec(ok.text)[1];
+    assert.ok(ok.text.includes('https://pay.hubla.com.br/XUlJNX3DTnqU30iSr2iC/upsell'), 'upsell da revisão aparece com a chave');
     const p = verifyWith(root.publicKey, key);
     assert.equal(p.to, 'Ana Lima');
     assert.equal(p.order, 'PED-77');

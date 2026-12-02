@@ -1,7 +1,7 @@
 // Páginas administrativas: configurações do site, sites, equipe, conta, login e convite.
 import { html, raw, MARK, layout, pageHead, notice, num, money, ROLES } from './ui.js';
 import { MODULES, chosen } from '../modules.js';
-import { DOWNLOAD_URL, INSTALL_CMD } from '../license.js';
+import { DOWNLOAD_URL, INSTALL_CMD, UPSELL_URL } from '../license.js';
 
 const TIMEZONES = ['UTC', ...Intl.supportedValuesOf('timeZone').filter(t => t !== 'UTC')];
 const tzSelect = cur => html`<select name="timezone">${TIMEZONES.map(t => html`<option${t === cur ? raw(' selected') : ''}>${t}</option>`)}</select>`;
@@ -92,7 +92,10 @@ export function redeemPage(ctx, { email = '', order = '', key, err } = {}) {
 <textarea rows="6" readonly spellcheck="false" autofocus aria-label="Chave de licença">${key}</textarea>
 <h2 style="margin-top:24px">Ainda não instalou?</h2><p class="sub" style="margin:8px 0">No seu servidor Linux, rode o comando abaixo: ele instala tudo e mostra o endereço e a senha do painel.</p>
 <textarea rows="2" readonly spellcheck="false" aria-label="Comando de instalação">${INSTALL_CMD}</textarea>
-<p class="sub" style="margin-top:8px">Prefere instalar à mão? <a href="${DOWNLOAD_URL}">Baixe o pacote (.zip)</a>.</p>`
+<p class="sub" style="margin-top:8px">Prefere instalar à mão? <a href="${DOWNLOAD_URL}">Baixe o pacote (.zip)</a>.</p>
+<div class="upsell" style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line)"><h2 style="margin:0">Quer ter certeza de que cada venda chega no anúncio certo?</h2>
+<p class="sub" style="margin:8px 0 12px">Revisão do rastreamento em 30 min, R$ 97. Por compartilhamento de tela, conferimos juntos se visita, clique e venda chegam com a origem certa e corrigimos o que não bate. Você sai com um resumo escrito. Sem senha e sem mexer nos seus anúncios.</p>
+<a class="btn" href="${UPSELL_URL}" rel="noopener">Quero a revisão por R$ 97</a></div>`
     : html`<h1>Pegue sua <em>licença</em></h1><p class="sub" style="margin-bottom:16px">Use o e-mail da compra e o número do pedido que a Hubla mandou na confirmação.</p>${notice(err, true)}
 <form method="post" action="/licenca" class="stack"><label class="f">E-mail da compra<input type="email" name="email" value="${email}" required autocomplete="email" autofocus></label>
 <label class="f">Número do pedido<input name="order" value="${order}" required autocomplete="off" spellcheck="false"></label><div><button class="primary">Ver minha chave</button></div></form>`), { bare: true });
