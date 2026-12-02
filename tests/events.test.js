@@ -21,6 +21,9 @@ const today = localDate(Date.now(), 'America/Sao_Paulo');
 const rid = 'AbCdEfGhIjKlMnOpQrStUv';
 const sha = v => createHash('sha256').update(v).digest('hex');
 const clickTs = Date.now() - 60e3, CLICK_FBC = `fb.1.${clickTs}.fbclid1`;
+// Data no formato do Asaas ("AAAA-MM-DD HH:MM:SS", horário de Brasília), relativa ao clique: com hora fixa, a venda
+// caía antes do clique quando a suíte rodava depois desse horário e o casamento pelo rid falhava conforme a hora do dia.
+const asaasDate = ms => new Date(ms).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' });
 
 // O clique do anúncio que o backend vai herdar: rid, fbc, fbp, UTMs, user agent e a página.
 await db.run(`INSERT INTO events(site,date,ts,visitor,name,path,channel,utm_source,utm_medium,utm_campaign,utm_content,utm_term,country,rid,event_id,fbc,fbp,ua,host,ga_cid)
@@ -169,7 +172,7 @@ test('Asaas nativo: token asaas-access-token, casamento pelo rid do CRM e renova
   const pay1 = {
     id: 'evt_asaas_1',
     event: 'PAYMENT_CONFIRMED',
-    dateCreated: `${today} 14:20:00`,
+    dateCreated: asaasDate(clickTs + 60e3),
     payment: {
       object: 'payment',
       id: 'pay_001',
@@ -210,7 +213,7 @@ test('Asaas nativo: token asaas-access-token, casamento pelo rid do CRM e renova
   const pay2 = {
     id: 'evt_asaas_2',
     event: 'PAYMENT_CONFIRMED',
-    dateCreated: `${today} 15:00:00`,
+    dateCreated: asaasDate(clickTs + 120e3),
     payment: {
       object: 'payment',
       id: 'pay_002',
