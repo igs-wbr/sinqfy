@@ -77,7 +77,7 @@ O menu da esquerda muda conforme os recursos ligados no site (veja [Recursos](#r
 
 | Tela | Para que serve |
 |---|---|
-| **Primeiros passos** | Assistente de 6 passos: domínio, script, Meta, plataforma de venda e teste final. Cada passo fica verde sozinho |
+| **Primeiros passos** | Assistente de 5 passos: projeto, script, Meta, plataforma de venda (com assistente por plataforma) e teste final. Cada passo fica verde sozinho. Embaixo: anúncios sem UTM e o domínio próprio `t.`, opcional |
 | **Integrações** | Tudo o que conecta: script, URLs de webhook, segredos, webhook personalizado, Google Sheets, Meta Ads, envio para Meta e GA4, últimos webhooks recebidos |
 | **WhatsApp** | Links rastreáveis, Cloud API, envio de mensagens e respostas do robô |
 | **Configurações** | Nome, fuso, moeda, domínios aceitos, imposto, **Recursos**, link público e exclusão do site |

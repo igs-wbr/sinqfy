@@ -4,6 +4,15 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.4.0] - 2026-12-01
+
+### Novo
+- Primeiros passos em 5 passos obrigatórios (projeto, script, Meta, plataforma de venda e teste final). O domínio próprio `t.` virou melhoria opcional no fim: sem ele, o script vem do próprio painel, o visitante é contado por um código diário e a venda casa com o anúncio pela UTM.
+- Assistente de webhook por plataforma (Hotmart, Kiwify, Eduzz, Hubla, Asaas, Shopify, WooCommerce e Stripe) no passo de venda: URL pronta, onde cadastrar, eventos para marcar, segredo e aviso do último webhook recebido ou com erro.
+- Anúncios sem UTM: a sincronização da Meta lê os parâmetros de URL de cada criativo e a tela lista os anúncios ativos cuja UTM não leva a venda ao anúncio, com o texto para colar. Só leitura (ADR 0004).
+- Asaas como plataforma de venda, eventos do produto (funil self-serve) e métrica de conversão escolhida no topo da aba Campanhas.
+- Guia do iniciante reescrito para o caminho novo e também em PDF (`docs/ebook/Sinqfy-guia-iniciante.pdf`).
+
 ### Corrigido
 - Visitas de robôs que fingem ser navegador não entram mais nos números: a borda informa a rede de origem (nome do ASN, sem gravar IP) e a coleta descarta datacenters (Amazon, Google, Microsoft, Meta, DigitalOcean, OVH e outros), como o verificador de links da Meta e as varreduras de domínio novo. Também cai a visita de celular com tela de computador. Redes do iCloud Private Relay (Akamai, Cloudflare, Fastly) continuam contando.
 

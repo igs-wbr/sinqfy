@@ -120,7 +120,7 @@ svg text { font-family: Figtree, sans-serif; }
     <path d="M360 165 C 430 182, 470 120, 540 112 S 660 60, 742 44" fill="none" stroke="#0E58DB" stroke-width="6" stroke-linecap="round"/>
     <circle cx="748" cy="42" r="14" fill="#0E58DB"/><circle cx="748" cy="42" r="26" fill="none" stroke="#0E58DB" stroke-opacity=".35" stroke-width="2"/>
   </svg>
-  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.3.3 · dezembro de 2026</div></div>
+  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.4.0 · dezembro de 2026</div></div>
 </section>
 
 <!-- ============ SUMÁRIO ============ -->
@@ -492,15 +492,15 @@ svg text { font-family: Figtree, sans-serif; }
 <section class="chapter">
   <div class="kicker"><span class="n">7</span>Como conectar tudo<span class="trail"></span></div>
   <h1>Do zero ao <em>primeiro evento</em></h1>
-  <p class="lead">A tela <strong>Primeiros passos</strong> conduz a configuração em 6 passos e confere cada um sozinha. Este capítulo explica o que acontece em cada passo e o que preencher em cada integração.</p>
-  <figure><img src="img/setup.png"><figcaption>Primeiros passos. Cada passo fica verde quando o dado chega.</figcaption></figure>
+  <p class="lead">A tela <strong>Primeiros passos</strong> conduz a configuração em 5 passos obrigatórios e confere cada um sozinha. O domínio próprio <code>t.</code> fica para depois, como melhoria. Este capítulo explica o que acontece em cada passo e o que preencher em cada integração.</p>
+  <figure><img src="img/setup.png"><figcaption>Primeiros passos. Cada passo fica verde quando o dado chega; o domínio próprio fica para depois.</figcaption></figure>
   <ol class="steps">
     <li><strong>Projeto.</strong> Crie o site com nome, fuso e moeda.</li>
-    <li><strong>Domínio de rastreamento.</strong> Informe o domínio do site. O subdomínio <code>t.</code> passa a servir o script e gravar os cookies (veja o capítulo 9 se o domínio estiver em outra conta da Cloudflare).</li>
-    <li><strong>Script no site.</strong> Cole a linha no <code>&lt;head&gt;</code> de todas as páginas. O passo fica verde no primeiro evento.</li>
-    <li><strong>Meta.</strong> Conecte a conta de anúncios (gasto) e a Conversions API (envio).</li>
-    <li><strong>Plataforma de venda.</strong> Cadastre a URL do webhook. O passo fica verde na primeira venda, inclusive a de teste.</li>
-    <li><strong>Teste final.</strong> Confere cookie, clique, venda casada e envio para a Meta, ponta a ponta.</li>
+    <li><strong>Script no site.</strong> Cole a linha no <code>&lt;head&gt;</code> de todas as páginas. No começo o script vem do próprio painel. O passo fica verde no primeiro evento.</li>
+    <li><strong>Meta.</strong> Conecte a Conversions API (envio) e a conta de anúncios (gasto). Com a conta conectada, o card <strong>UTM nos anúncios</strong> lista os anúncios ativos sem a UTM certa e mostra o texto para colar. O Sinqfy só lê os anúncios.</li>
+    <li><strong>Plataforma de venda.</strong> Escolha a plataforma: o assistente mostra a URL, onde cadastrar, que eventos marcar e avisa quando o webhook chega, ou se chegou com erro. O passo fica verde na primeira venda, inclusive a de teste.</li>
+    <li><strong>Teste final.</strong> Confere os eventos do site e o envio aceito pela Meta. Com domínio próprio, confere também o cookie <code>_rid</code>.</li>
+    <li><strong>Domínio próprio (opcional).</strong> Quando quiser mais precisão, informe o domínio do site. O subdomínio <code>t.</code> passa a servir o script e gravar os cookies de 400 dias, e a venda casa pelo clique (veja o capítulo 9 se o domínio estiver em outra conta da Cloudflare).</li>
   </ol>
 </section>
 
