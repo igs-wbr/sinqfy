@@ -1,4 +1,4 @@
-// Etapa 4: agências isoladas, domínio do cliente pelo Cloudflare for SaaS, teste da Meta e assistente de 6 passos.
+// Etapa 4: agências isoladas, domínio do cliente pelo Cloudflare for SaaS, teste da Meta e assistente (5 passos + domínio opcional).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, CHROME } from './helpers.js';
@@ -116,15 +116,47 @@ test('Meta: testar conexão confere o pixel com o token (no cabeçalho, não na 
 });
 
 test('assistente: cada passo fica pronto com o que acontece de verdade', async () => {
-  const done = async () => Number(/(\d) de 6 passos prontos|Tudo certo/.exec((await req('/sites/loja/setup', { cookie: owner })).text)?.[1] ?? 6);
-  assert.equal(await done(), 3, 'projeto, domínio e Meta');
+  // Plano de setup simples, fase 1 (aprovada pelo dono em 01/12): o domínio t. deixou de ser passo obrigatório e não conta.
+  const done = async () => Number(/(\d) de 5 passos prontos|Tudo certo/.exec((await req('/sites/loja/setup', { cookie: owner })).text)?.[1] ?? 5);
+  assert.equal(await done(), 2, 'projeto e Meta (o domínio ativo não conta: é opcional)');
   await fetch(base + '/e', { method: 'POST', body: JSON.stringify({ s: 'loja', u: 'https://www.loja.com.br/', i: 'evt_onb00001' }),
     headers: { 'user-agent': CHROME, 'x-edge-secret': 'segredo-da-borda', 'x-rastro-rid': 'RidOnboarding0000000001', 'x-rastro-ip': '198.51.100.3' } });
-  assert.equal(await done(), 4, 'script');
+  assert.equal(await done(), 3, 'script');
   const W = await import('../src/sales/webhooks.js'), DB = await import('../src/db.js');
   await fetch(`${base}/hooks/${W.hookToken(DB.sites.get('loja'), 'generic')}/generic`, { method: 'POST', body: JSON.stringify({ order_id: 'O1', status: 'paid', amount: 10, email: 'c@d.ef' }) });
-  assert.equal(await done(), 5, 'plataforma de venda');
+  assert.equal(await done(), 4, 'plataforma de venda');
   const D = await import('../src/dispatch.js');
   await D.dispatch();
   assert.ok((await req('/sites/loja/setup', { cookie: owner })).text.includes('Tudo certo'), 'teste final com envio aceito pela Meta');
+});
+
+test('sem domínio próprio: o caminho padrão chega ao fim, com o script do painel e o assistente de webhook', async () => {
+  await req('/sites', { cookie: owner, form: { id: 'simples', name: 'Simples', timezone: 'America/Sao_Paulo', currency: 'BRL' } });
+  let page = (await req('/sites/simples/setup', { cookie: owner })).text;
+  assert.ok(page.includes('1 de 5 passos prontos'), 'só o projeto pronto, sem pedir domínio');
+  assert.ok(page.includes('Domínio próprio (opcional)') && page.includes('Opcional, quando quiser'), 'domínio aparece como melhoria');
+  assert.ok(page.includes(`${base}/s.js`) || /src="[^"]+\/s\.js"/.test(page), 'snippet sai do painel');
+  assert.ok(page.includes('Conecte a conta de anúncios'), 'sem conta de anúncios, o detector de UTM explica o que falta');
+
+  // assistente de webhook: plataforma escolhida mostra URL, onde cadastrar, eventos e se já chegou
+  const W = await import('../src/sales/webhooks.js'), DB = await import('../src/db.js');
+  const url = `${base}/hooks/${W.hookToken(DB.sites.get('simples'), 'kiwify')}/kiwify`;
+  page = (await req('/sites/simples/setup?p=kiwify', { cookie: owner })).text;
+  assert.ok(page.includes(url) && page.includes('Apps → Webhooks → Criar') && page.includes('Ainda não chegou nenhum webhook da Kiwify'));
+  assert.ok(!(await req('/sites/simples/setup?p=__proto__', { cookie: owner })).text.includes('/__proto__'), 'plataforma fora da lista é ignorada');
+  await DB.db.run("INSERT INTO webhook_log(site, ts, platform, order_id, status, ok, message) VALUES ('simples', ?, 'kiwify', 'K1', 'paid', 0, 'assinatura inválida')", [Date.now()]);
+  assert.ok((await req('/sites/simples/setup?p=kiwify', { cookie: owner })).text.includes('mas deu erro: assinatura inválida'), 'erro do último webhook aparece no assistente');
+
+  await req('/sites/simples/integrations', { cookie: owner, form: { action: 'capi', pixel: '555011', capi_token: 'TOKEN-S' } });
+  await req('/sites/simples/integrations', { cookie: owner, form: { action: 'meta_test' } });
+  await fetch(base + '/e', { method: 'POST', body: JSON.stringify({ s: 'simples', u: 'https://simples.com.br/?utm_source=FB&utm_content=Ad|123', i: 'evt_simp0001' }), headers: { 'user-agent': CHROME } });
+  await fetch(`${base}/hooks/${W.hookToken(DB.sites.get('simples'), 'generic')}/generic`, { method: 'POST', body: JSON.stringify({ order_id: 'S1', status: 'paid', amount: 10, email: 'c@d.ef' }) });
+  const { setupState } = await import('../src/routes/setup.js');
+  const st0 = await setupState(DB.sites.get('simples'));
+  assert.deepEqual([st0.steps.domain, st0.steps.script, st0.steps.meta, st0.steps.checkout], [false, true, true, true], JSON.stringify(st0.steps));
+  const D = await import('../src/dispatch.js');
+  await D.dispatch();
+  const st = await setupState(DB.sites.get('simples'));
+  assert.ok(st.steps.final && st.done === 5 && !st.cookie, 'teste final sem cookie _rid quando não há domínio próprio');
+  assert.ok((await req('/sites/simples/setup', { cookie: owner })).text.includes('Tudo certo'));
 });

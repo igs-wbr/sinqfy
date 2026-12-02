@@ -161,6 +161,25 @@ test('Meta: sincroniza contas, entidades e gasto (com paginação) e registra er
   assert.ok(!(await req('/sites/loja/integrations', { cookie: admin })).text.includes('TOKEN'), 'token nunca é exibido');
 });
 
+test('UTM: detector lê os parâmetros de URL do criativo e aponta anúncio ativo sem a chave do anúncio', async () => {
+  const U = await import('../src/ads/utm.js');
+  assert.equal((await db.get("SELECT url_tags FROM ad_entities WHERE site='loja' AND level='ad' AND id='a1'")).url_tags, '', 'criativo sem url_tags vira vazio, não nulo');
+  assert.equal(U.utmProblem(null), null, 'ainda não lido: sem conclusão');
+  assert.equal(U.utmProblem(''), 'sem parâmetros de URL');
+  assert.equal(U.utmProblem('utm_source=FB&utm_campaign={{campaign.id}}'), 'sem utm_content');
+  assert.equal(U.utmProblem('utm_content={{ad.name}}&utm_campaign={{campaign.id}}'), 'utm_content sem o id do anúncio');
+  assert.equal(U.utmProblem('utm_content={{ad.id}}'), 'sem utm_campaign');
+  assert.equal(U.utmProblem(U.UTM_TEXT), null, 'o texto recomendado serve');
+  assert.equal(U.utmProblem('utm_content=Video|a1&utm_campaign=Camp|c1', { id: 'a1', campaign: 'c1' }), null, 'id real no lugar da macro');
+  assert.equal(U.utmProblem('utm_content=Video|a9&utm_campaign=Camp|c1', { id: 'a1', campaign: 'c1' }), 'utm_content sem o id do anúncio', 'id de outro anúncio');
+  let page = (await req('/sites/loja/setup', { cookie: admin })).text;
+  assert.ok(page.includes('anúncios ativos estão sem a UTM certa') && page.includes('Video 1') && page.includes('sem parâmetros de URL'), 'lista o anúncio sem UTM');
+  assert.ok(page.includes('utm_content={{ad.name}}|{{ad.id}}'), 'mostra o texto para colar');
+  await db.run("UPDATE ad_entities SET url_tags=? WHERE site='loja' AND level='ad'", [U.UTM_TEXT]);
+  page = (await req('/sites/loja/setup', { cookie: admin })).text;
+  assert.ok(page.includes('têm a UTM certa') && !page.includes('sem a UTM certa'));
+});
+
 test('Meta: rodada leve só traz o ativo e o gasto de 2 dias; a completa, 1x por dia, traz tudo', async () => {
   const { syncMeta } = await import('../src/ads/meta.js');
   const acc = () => db.get("SELECT * FROM ad_accounts WHERE account_id='12345'");
