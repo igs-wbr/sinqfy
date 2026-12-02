@@ -1,13 +1,19 @@
-// Etapa 4: assistente de primeiro uso (6 passos) e domínio do cliente na borda.
-// Cada passo é conferido pelos próprios dados: domínio ativo, primeiro evento, Meta testada, primeira venda, envio feito.
+// Etapa 4: assistente de primeiro uso e domínio do cliente na borda.
+// Cada passo é conferido pelos próprios dados: primeiro evento, Meta testada, primeira venda, envio feito.
+// O domínio próprio (t.) é melhoria opcional: o caminho padrão começa sem ele, com o script servido pelo painel
+// (visitante por código diário e venda casada pela UTM, docs/hospedagem.md). Não conta nos passos obrigatórios.
 import { db, sites } from '../db.js';
 import { route, send, redirect, form, origin, sitePath, HttpError } from '../http.js';
 import { siteCtx } from '../auth.js';
 import { addHost, checkHost, removeHost, cfReady, saasTarget, HOST_RE, publicSuffix, normalizeHost, edgeUrlFor } from '../cloudflare.js';
 import { hookToken } from '../sales/webhooks.js';
+import { HOOK_GUIDE } from '../sales/guide.js';
+import { untaggedAds, UTM_TEXT } from '../ads/utm.js';
+import { clientSites } from '../clients.js';
 import * as V from '../views/setup.js';
 
 const DAY = 864e5;
+export const REQUIRED = ['project', 'script', 'meta', 'checkout', 'final'];
 /** Estado de cada passo, a partir do que já aconteceu no site. */
 export async function setupState(site, now = Date.now()) {
   const [first, cookie, sale, sent] = await Promise.all([
@@ -16,22 +22,34 @@ export async function setupState(site, now = Date.now()) {
     db.get("SELECT ts, platform, message FROM webhook_log WHERE site=? AND ok=1 AND order_id<>'' AND platform NOT IN ('events','leads','meta-leads','whatsapp') ORDER BY id DESC LIMIT 1", [site.id]),
     db.get("SELECT COUNT(*) n, MAX(sent_at) last FROM deliveries WHERE site=? AND dest='meta' AND status='sent' AND sent_at>?", [site.id, now - 7 * DAY]),
   ]);
+  const domain = site.edge_status === 'active';
   const steps = {
     project: true,
-    domain: site.edge_status === 'active',
+    domain,
     script: !!first,
     meta: !!(site.meta_pixel && site.meta_capi_token && site.meta_checked),
     checkout: !!sale,
-    final: !!(sent.n && cookie),
+    // Com domínio próprio, o teste final exige o visitante com cookie _rid; sem ele, basta o evento do site.
+    final: !!(sent.n && (domain ? cookie : first)),
   };
-  return { steps, done: Object.values(steps).filter(Boolean).length, first, cookie, sale, sent };
+  return { steps, done: REQUIRED.filter(k => steps[k]).length, total: REQUIRED.length, first, cookie, sale, sent };
 }
 
 async function view(r, msg, err) {
-  const st = await setupState(r.site);
+  const site = r.site, o = origin(r.req), p = r.q.get('p');
+  const platform = p && Object.hasOwn(HOOK_GUIDE, p) ? p : null;
+  const [st, hooks, account, utm] = await Promise.all([
+    setupState(site),
+    // Último webhook de cada plataforma (certo ou com erro), para o assistente dizer se a URL já chegou.
+    db.all('SELECT DISTINCT ON (platform) platform, ts, ok, message FROM webhook_log WHERE site=? ORDER BY platform, id DESC', [site.id]),
+    db.get('SELECT 1 x FROM ad_accounts WHERE site = ANY(?::text[]) LIMIT 1', [clientSites(site).map(s => s.id)]),
+    untaggedAds([site.id]),
+  ]);
   send(r, err ? 400 : 200, V.setupPage(await siteCtx(r, '/setup'), {
-    ...st, msg, err, cf: cfReady(), target: saasTarget(), edgeUrl: edgeUrlFor(r.site, origin(r.req)), origin: origin(r.req),
-    genericUrl: `${origin(r.req)}/hooks/${hookToken(r.site, 'generic')}/generic`,
+    ...st, msg, err, cf: cfReady(), target: saasTarget(), edgeUrl: edgeUrlFor(site, o), origin: o,
+    genericUrl: `${o}/hooks/${hookToken(site, 'generic')}/generic`,
+    platform, hookUrl: platform && `${o}/hooks/${hookToken(site, platform)}/${platform}`, hooks: Object.fromEntries(hooks.map(h => [h.platform, h])),
+    account: !!account, utm, utmText: UTM_TEXT,
   }));
 }
 route('GET', '/sites/:id/setup', { site: 'edit' }, r => view(r, r.q.get('ok') === 'domain' ? 'Domínio cadastrado. Agora crie o registro CNAME no seu DNS.' : null));

@@ -49,8 +49,8 @@ const budget = e => e.daily_budget ? Number(e.daily_budget) / 100 : e.lifetime_b
 const FIELDS = {
   campaign: 'id,name,effective_status,daily_budget,lifetime_budget',
   adset: 'id,name,campaign_id,effective_status,daily_budget,lifetime_budget',
-  ad: 'id,name,adset_id,effective_status,creative.thumbnail_width(160).thumbnail_height(160){thumbnail_url,image_url}',
-  adBare: 'id,name,adset_id,effective_status', // completa: miniatura é o mais pesado e só importa nos ativos (vem na leve)
+  ad: 'id,name,adset_id,effective_status,creative.thumbnail_width(160).thumbnail_height(160){thumbnail_url,image_url,url_tags}',
+  adBare: 'id,name,adset_id,effective_status,creative{url_tags}', // completa: miniatura é o mais pesado e só importa nos ativos (vem na leve)
 };
 const ONLY_ACTIVE = JSON.stringify([{ field: 'effective_status', operator: 'IN', value: ['ACTIVE'] }]);
 export const FULL_EVERY = 864e5;
@@ -97,8 +97,11 @@ export async function syncMeta(acc, { full = !acc.last_full || Date.now() - Numb
         fields: 'date_start,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values',
       })),
     ]);
-    const ENT = `INSERT INTO ad_entities(site, platform, level, id, name, parent, status, budget, thumb) VALUES (?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(site, platform, level, id) DO UPDATE SET name=excluded.name, parent=excluded.parent, status=excluded.status, budget=excluded.budget, thumb=COALESCE(excluded.thumb, ad_entities.thumb)`; // a completa vem sem miniatura
+    const ENT = `INSERT INTO ad_entities(site, platform, level, id, name, parent, status, budget, thumb, url_tags) VALUES (?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(site, platform, level, id) DO UPDATE SET name=excluded.name, parent=excluded.parent, status=excluded.status, budget=excluded.budget,
+      thumb=COALESCE(excluded.thumb, ad_entities.thumb), url_tags=COALESCE(excluded.url_tags, ad_entities.url_tags)`; // a completa vem sem miniatura
+    // Parâmetros de URL do criativo: '' quando o criativo veio sem eles; NULL quando a Meta não mandou o criativo (mantém o que havia).
+    const tags = a => a.creative ? String(a.creative.url_tags || '') : null;
     // Só imagem da CDN da Meta (é o que a CSP do painel libera).
     const thumb = a => [a.creative?.thumbnail_url, a.creative?.image_url].find(u => /^https:\/\/[\w.-]+\.fbcdn\.net\//.test(u || '')) || null;
     const SPEND = `INSERT INTO ad_spend(site, platform, date, campaign_id, campaign_name, adset_id, adset_name, ad_id, ad_name, spend, impressions, clicks,
@@ -116,9 +119,9 @@ export async function syncMeta(acc, { full = !acc.last_full || Date.now() - Numb
     for (const a of adsets) setParent.set(a.id, a.campaign_id || '');
     const to = (campaignId, name) => spendSite(site, campName.get(campaignId) ?? name);
     const rows = [
-      ...campaigns.map(c => [to(c.id), 'campaign', c.id, [ENT, [to(c.id), 'meta', 'campaign', c.id, c.name || '', '', c.effective_status || '', budget(c), null]]]),
-      ...adsets.map(a => [to(a.campaign_id), 'adset', a.id, [ENT, [to(a.campaign_id), 'meta', 'adset', a.id, a.name || '', a.campaign_id || '', a.effective_status || '', budget(a), null]]]),
-      ...ads.map(a => { const t = to(setParent.get(a.adset_id)); return [t, 'ad', a.id, [ENT, [t, 'meta', 'ad', a.id, a.name || '', a.adset_id || '', a.effective_status || '', null, thumb(a)]]]; }),
+      ...campaigns.map(c => [to(c.id), 'campaign', c.id, [ENT, [to(c.id), 'meta', 'campaign', c.id, c.name || '', '', c.effective_status || '', budget(c), null, null]]]),
+      ...adsets.map(a => [to(a.campaign_id), 'adset', a.id, [ENT, [to(a.campaign_id), 'meta', 'adset', a.id, a.name || '', a.campaign_id || '', a.effective_status || '', budget(a), null, null]]]),
+      ...ads.map(a => { const t = to(setParent.get(a.adset_id)); return [t, 'ad', a.id, [ENT, [t, 'meta', 'ad', a.id, a.name || '', a.adset_id || '', a.effective_status || '', null, thumb(a), tags(a)]]]; }),
     ];
     // Campanha que mudou de site (regra nova ou editada): sai dos outros sites do cliente no mesmo período/entidade, sem duplicar gasto.
     const moves = [];

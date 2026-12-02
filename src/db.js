@@ -236,6 +236,8 @@ async function migrate() {
     CREATE INDEX IF NOT EXISTS license_orders_order ON license_orders(order_id);
     -- Métrica de conversão dos cartões da aba Campanhas: '' = faturamento, ou reg/build/pub (eventos do produto).
     ALTER TABLE sites ADD COLUMN IF NOT EXISTS conv_goal TEXT NOT NULL DEFAULT '';
+    -- Parâmetros de URL do criativo (creative.url_tags), para apontar anúncio sem UTM. NULL = ainda não lido; '' = sem parâmetros.
+    ALTER TABLE ad_entities ADD COLUMN IF NOT EXISTS url_tags TEXT;
   `);
   for (const { id } of await db.all('SELECT id FROM sites WHERE webhook_token IS NULL')) await db.run('UPDATE sites SET webhook_token=? WHERE id=?', [newToken(), id]);
 
