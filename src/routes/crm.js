@@ -143,12 +143,15 @@ const hmacOk = (secret, raw, header, prefix = '') => {
 /**
  * Lead que chega de fora: contato no CRM e, se a Meta estiver configurada, um Lead offline (uma vez por contato).
  * Retorna { contact, created } ou null. `quiet`: sem linha no log (o lote da planilha grava uma linha só).
+ * `leadAt`: quando o lead nasceu (planilha). O Lead sai com essa data; com mais de 7 dias não sai (a Conversions API recusa
+ * e a Meta já contou o lead no formulário), mas o contato entra no CRM e as etapas seguintes saem normalmente.
  */
-async function inboundLead(site, d, platform, now = Date.now(), quiet = false) {
+const LEAD_MAX_AGE = 7 * 864e5 - 36e5; // 7 dias menos 1 h de folga para a fila
+async function inboundLead(site, d, platform, now = Date.now(), quiet = false, leadAt = now) {
   const { contact, created } = await upsertContact(site, d, now);
   if (!contact) return null;
-  if (created && metaReady(site)) {
-    const ev = metaCrmEvent(site, contact, { id: 'lead', event_name: 'Lead' }, now);
+  if (created && metaReady(site) && now - leadAt <= LEAD_MAX_AGE) {
+    const ev = metaCrmEvent(site, contact, { id: 'lead', event_name: 'Lead' }, Math.min(leadAt, now));
     if (ev) await enqueue(site.id, 'meta', ev.event_id, 'Lead', ev, now);
   }
   if (!quiet) await hookLog(site.id, platform, `lead-${contact.id}`, 1, created ? 'Novo lead no CRM' : 'Lead já existia: dados completados', now);
@@ -189,6 +192,8 @@ route('POST', '/hooks/:token/leads', { auth: false }, async r => {
 // Apps Script de CRM > Colunas e entradas manda as linhas novas ou alteradas: { rows: [{ id, campaign_id, ..., status }] }, até 200.
 // `status` com o nome de uma coluna move o contato. Reenviar a mesma linha não duplica contato nem evento.
 const keyOf = k => String(k).trim().toLowerCase().replace(/[\s-]+/g, '_');
+// created_time da Meta. Sem a coluna, vale agora; data ilegível conta como antiga (melhor não mandar Lead do que mandar com a data errada).
+const leadTime = (v, now) => { if (!v) return now; const t = Date.parse(v); return Number.isFinite(t) ? Math.min(t, now) : 0; };
 route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
   const site = siteByHook(r.params.token, 'leads-sheet'), raw = await readBody(r.req, 256 * 1024);
   const reply = (status, body) => r.res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
@@ -205,7 +210,7 @@ route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
     const pick = (...names) => names.map(n => (Object.hasOwn(v, n) ? v[n] : '')).find(Boolean) || '';
     const lead = await inboundLead(site, { lead_id: leadIdOf(pick('id', 'lead_id')), name: pick('full_name', 'nome_completo', 'nome', 'name', 'first_name'),
       email: pick('email', 'e_mail'), phone: pick('phone_number', 'telefone', 'phone', 'whatsapp'), source: 'planilha', utm: { source: 'facebook', campaign: pick('campaign_name').slice(0, 200) },
-      campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true);
+      campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true, leadTime(pick('created_time'), now));
     if (!lead) continue;
     out[lead.created ? 'created' : 'updated']++;
     const status = pick('status', 'lead_status'), st = await toStage(site, cols, lead.contact, status, 'planilha', now);

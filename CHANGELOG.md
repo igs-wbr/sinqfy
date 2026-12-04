@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.6.2] - 2026-12-04
+
+### Mudou
+- Planilha do Lead Ads: o `Lead` para a Meta sai com a data em que o formulário foi enviado (`created_time`). Lead com mais de 7 dias entra no CRM sem mandar `Lead` (a Meta já contou e a Conversions API recusaria), então instalar o script numa planilha antiga não dispara uma rajada de eventos; as etapas seguintes desses leads saem normalmente.
+
 ## [1.6.1] - 2026-12-04
 
 ### Mudou
