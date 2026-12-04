@@ -1,7 +1,7 @@
 # ADR 0026: Venda do Pro pela Hubla com entrega automática da chave
 
 ## Status
-Aceito.
+Aceito. A venda do Pro foi substituída pelo [ADR 0027](0027-licenca-mit.md) em 2026-12-03 (versão 1.5.0); o pacote de release continua valendo.
 
 ## Data
 2026-11-25

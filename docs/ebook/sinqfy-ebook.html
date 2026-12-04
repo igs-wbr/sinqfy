@@ -120,7 +120,7 @@ svg text { font-family: Figtree, sans-serif; }
     <path d="M360 165 C 430 182, 470 120, 540 112 S 660 60, 742 44" fill="none" stroke="#0E58DB" stroke-width="6" stroke-linecap="round"/>
     <circle cx="748" cy="42" r="14" fill="#0E58DB"/><circle cx="748" cy="42" r="26" fill="none" stroke="#0E58DB" stroke-opacity=".35" stroke-width="2"/>
   </svg>
-  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.4.0 · dezembro de 2026</div></div>
+  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.5.0 · dezembro de 2026</div></div>
 </section>
 
 <!-- ============ SUMÁRIO ============ -->
@@ -139,7 +139,7 @@ svg text { font-family: Figtree, sans-serif; }
     <li><span class="n">09</span><div><b>Clientes em outra conta da Cloudflare</b><span class="d">Para onde apontar e o passo a passo para agências</span></div></li>
     <li><span class="n">13</span><div><b>Métricas e glossário</b><span class="d">Como cada número é calculado e as palavras que aparecem no painel</span></div></li>
     <li><span class="n">11</span><div><b>Privacidade e segurança</b><span class="d">O que o Sinqfy guarda, o que nunca guarda e como fica a LGPD</span></div></li>
-    <li><span class="n">12</span><div><b>Planos e licença</b><span class="d">Lite, Pro e o que a licença FCL-1.0-MIT permite</span></div></li>
+    <li><span class="n">12</span><div><b>Licença</b><span class="d">MIT, tudo liberado e sem plano pago</span></div></li>
     <li><span class="n">13</span><div><b>Sobre o criador</b><span class="d">Quem fez o Sinqfy e como falar comigo</span></div></li>
   </ol>
   <div class="note" style="margin-top:8mm"><b>Como ler este guia.</b> Se você vai só usar o painel, leia os capítulos 1, 3, 4 e 6. Se vai instalar e conectar, siga os capítulos 2 e 7 com o painel aberto ao lado. Os capítulos 8 e 9 são para agências.</div>
@@ -698,7 +698,7 @@ svg text { font-family: Figtree, sans-serif; }
     <li>Nome, e-mail e telefone de contatos e compradores ficam <strong>cifrados</strong>. Quem roubar o banco não lê nada sem a chave <code>DATA_KEY</code>, que fica fora do banco.</li>
     <li>Para a Meta e o Google, e-mail, telefone e endereço vão <strong>só em hash</strong> SHA-256.</li>
     <li>IP e navegador existem só enquanto o envio para a Meta está pendente, e saem do banco depois. O IP do clique no checkout fica cifrado, com cidade e UF, até a compra ou por no máximo 7 dias.</li>
-    <li>O Sinqfy <strong>não manda nada para o criador</strong>: sem telemetria, e a licença é conferida offline.</li>
+    <li>O Sinqfy <strong>não manda nada para o criador</strong>: sem telemetria nem checagem de licença.</li>
     <li>Com <code>data-consent="required"</code>, nada de cookie ou dado pessoal sai antes do aceite no banner.</li>
     <li>Uma pessoa pode pedir para ser apagada: botão na ficha do contato. Ela não volta a ser cadastrada.</li>
     <li>Anúncios em <strong>somente leitura</strong>: o token da Meta precisa só de <code>ads_read</code>.</li>
@@ -713,22 +713,16 @@ svg text { font-family: Figtree, sans-serif; }
   </table>
 </section>
 
-<!-- ============ 12. PLANOS ============ -->
+<!-- ============ 12. LICENÇA ============ -->
 <section class="chapter">
-  <div class="kicker"><span class="n">12</span>Planos e licença<span class="trail"></span></div>
-  <h1>Comece grátis, <em>cresça com a gente</em></h1>
-  <div class="grid2">
-    <div class="card"><h3>Lite</h3><p><span class="tag">grátis, para sempre</span></p><ul><li>1 site (1 funil)</li><li>Todos os recursos do painel</li><li>Meta, GA4 e Google Ads pelo servidor</li><li>CRM, WhatsApp e checkout com Pix</li></ul></div>
-    <div class="card"><h3>Pro</h3><p><span class="tag blue">R$ 45, pagamento único</span></p><ul><li>Sites ilimitados</li><li>Visão por cliente, com todos os funis somados</li><li>Vitalício: atualizações e uso para sempre</li><li>Até 2 instalações e 7 dias de teste grátis</li></ul></div>
-  </div>
-  <p>Sem o Pro, nada se perde: os sites além do primeiro continuam coletando visitas, recebendo vendas e enviando conversões. Só o painel deles fica fechado.</p>
-  <h2>A licença</h2>
-  <p>O código segue a <strong>Fair Core License 1.0 com MIT futura (FCL-1.0-MIT)</strong>:</p>
+  <div class="kicker"><span class="n">12</span>Licença<span class="trail"></span></div>
+  <h1>Tudo liberado, <em>código aberto</em></h1>
+  <p>Desde a versão 1.5.0, o Sinqfy é open source sob a <strong>licença MIT</strong>. Não há plano pago, chave de licença nem limite de sites: todos os recursos ficam liberados em qualquer instalação.</p>
   <ul>
-    <li>Você pode usar, copiar, alterar e redistribuir para qualquer fim que não seja concorrente, isto é, vender um produto que substitua o Sinqfy.</li>
-    <li>É proibido remover ou contornar a checagem de licença e os limites de cada plano.</li>
-    <li>Cada versão vira MIT dois anos depois de publicada.</li>
-    <li>Agência pode dar acesso ao painel aos próprios clientes.</li>
+    <li>Você pode usar, copiar, alterar, redistribuir e vender, inclusive em uso comercial e para os seus clientes.</li>
+    <li>A única condição é manter o aviso de copyright e o texto da licença nas cópias.</li>
+    <li>O software vem sem garantia, como diz a própria licença.</li>
+    <li>Agência pode dar acesso ao painel aos próprios clientes, sem permissão extra.</li>
   </ul>
 </section>
 

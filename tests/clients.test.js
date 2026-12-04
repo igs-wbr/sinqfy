@@ -71,6 +71,17 @@ test('gasto de cada campanha vai para o site do funil; visão do cliente soma se
   assert.equal((await req('/sites/~outra-cliente', { cookie: admin })).status, 404, 'cliente com um site só não tem visão somada');
 });
 
+test('visão somada só abre para quem vê 2 ou mais sites do cliente (sem plano desde a 1.5.0)', async () => {
+  assert.equal((await req('/team', { cookie: admin, form: [['email', 'leitor@a.dev'], ['role', 'viewer'], ['sites', 'black']] })).status, 200);
+  const uid = (await db.get("SELECT id FROM users WHERE email='leitor@a.dev'")).id;
+  const t = /\/invite\/([\w-]+)/.exec((await req(`/team/${uid}/link`, { cookie: admin, form: {} })).text)[1];
+  await req(`/invite/${t}`, { form: { password: 'senha-leitor-123', confirm: 'senha-leitor-123' } });
+  const leitor = await login('leitor@a.dev', 'senha-leitor-123');
+  assert.equal((await req('/sites/black', { cookie: leitor })).status, 200);
+  assert.equal((await req('/sites/~jean', { cookie: leitor })).status, 404, 'vê 1 site do cliente: sem visão somada');
+  assert.equal((await req('/sites/~jean/campaigns', { cookie: leitor })).status, 404);
+});
+
 test('novo site entra num cliente existente ou num novo', async () => {
   assert.match((await req('/sites', { cookie: admin })).text, /<optgroup label="Cliente existente"><option value="Jean">Jean<\/option><option value="Outra cliente">/);
   const make = form => req('/sites', { cookie: admin, form: { name: form.id, timezone: 'America/Sao_Paulo', currency: 'BRL', ...form } });

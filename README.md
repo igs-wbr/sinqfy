@@ -4,7 +4,7 @@
 
 <p align="center">
 <a href="https://github.com/igs-wbr/sinqfy/releases/tag/v1.0.0"><img alt="Versão 1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-0E58DB"></a>
-<a href="LICENSE"><img alt="Licença FCL-1.0-MIT (Fair Source)" src="https://img.shields.io/badge/licen%C3%A7a-FCL--1.0--MIT-0E58DB"></a>
+<a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-0E58DB"></a>
 <img alt="Node 24" src="https://img.shields.io/badge/node-24.x-171717">
 <img alt="PostgreSQL" src="https://img.shields.io/badge/banco-PostgreSQL-171717">
 </p>
@@ -81,11 +81,9 @@ src/
   ads/meta.js         sync de campanhas e gastos da Meta
   crm.js whatsapp.js  CRM e WhatsApp
   clients.js          cliente com vários sites (visão somada e gasto por funil)
-  license.js          plano Grátis ou Pro (chave assinada, validada offline)
   routes/ views/      rotas por área · páginas e design system (views/ui.js)
 edge/                 Worker da Cloudflare (cookies primários)
 deploy/               docker-compose, backup e dados de demonstração
-scripts/              emissão de chaves do Pro (só o autor, com a chave privada)
 public/               snippet s.js, fontes, favicon, manifest e marca (brand/)
 docs/                 especificação, deploy, integrações, design system e ADRs
 ```
@@ -115,13 +113,8 @@ O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md) e nos [releases](
 - GitHub: [@igs-wbr](https://github.com/igs-wbr)
 - E-mail: [contato@sinqfy.app](mailto:contato@sinqfy.app)
 
-## Planos
-
-- **Grátis, para sempre:** 1 site (1 funil) com todos os recursos.
-- **Pro, R$ 45 em pagamento único:** sites ilimitados, visão somada por cliente, até 2 instalações, vitalício (atualizações e uso para sempre, sem mensalidade) e 7 dias de teste grátis. A chave é ativada em Plano, no menu da conta, e validada sem depender de internet.
-
 ## Licença
 
-[Fair Core License 1.0, com MIT futura (FCL-1.0-MIT)](LICENSE) © 2026 Iegos Weber. É Fair Source: o código é aberto para ler, usar, alterar e redistribuir, inclusive em uso comercial próprio, só não para oferecer um produto ou serviço concorrente. Os recursos do plano Pro são liberados por chave de licença, que não pode ser contornada. Cada versão vira MIT dois anos depois de publicada. Agências podem dar acesso aos próprios clientes (permissão adicional no fim do [LICENSE](LICENSE)). Decisão em [ADR 0022](docs/adr/0022-licenca-fair-core.md).
+[MIT](LICENSE) © 2026 Iegos Weber. Desde a versão 1.5.0 o Sinqfy é open source, sem plano pago: todos os sites e recursos ficam liberados em qualquer instalação. Você pode usar, alterar, redistribuir e vender, inclusive para os seus clientes, desde que mantenha o aviso de copyright e a licença. Decisão em [ADR 0027](docs/adr/0027-licenca-mit.md); versões até a 1.4.1 seguem sob a FCL-1.0-MIT com que foram publicadas.
 
 Componentes de terceiros e as licenças deles estão em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
