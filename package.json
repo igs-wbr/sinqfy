@@ -1,6 +1,6 @@
 {
   "name": "sinqfy",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "private": true,
   "description": "Vendas, tráfego e campanhas da Meta num painel só, sem cookies de terceiros.",
   "license": "MIT",

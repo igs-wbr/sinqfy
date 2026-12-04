@@ -68,6 +68,11 @@ async function handle(r) {
     if (rt.o.auth !== false && !r.user) return redirect(r, req.method === 'GET' ? '/login?next=' + encodeURIComponent(path + r.url.search) : '/login');
     if (rt.o.admin && r.user.role !== 'admin') throw new HttpError(403, 'Apenas admins podem fazer isso.');
     if (rt.o.site) {
+      // Comercial: só as telas do CRM e das conversas; o resumo do site leva direto ao CRM.
+      if (r.user.role === 'sales' && !rt.o.sales) {
+        if (req.method === 'GET' && rt.path === '/sites/:id' && !r.params.id.startsWith('~')) return redirect(r, `/sites/${encodeURIComponent(r.params.id)}/crm`);
+        throw new HttpError(404, 'Página não encontrada.');
+      }
       // "~chave": visão somada dos sites de um cliente (src/clients.js), só nas telas marcadas com `client` e sem edição.
       if (r.params.id.startsWith('~')) {
         r.site = rt.o.client && rt.o.site === 'view' ? clientView(r.params.id.slice(1), await allowedSites(r.user)) : null;
@@ -77,7 +82,7 @@ async function handle(r) {
       }
       r.site = sites.get(r.params.id);
       if (!r.site || !await canView(r.user, r.site.id)) throw new HttpError(404, 'Site não encontrado.');
-      r.canEdit = await canEdit(r.user, r.site.id);
+      r.canEdit = r.user.role === 'sales' || await canEdit(r.user, r.site.id); // Comercial edita só nas rotas com `sales`
       if (rt.o.site === 'edit' && !r.canEdit) throw new HttpError(403, 'Você não tem permissão para alterar este site.');
       if (rt.o.module && !enabled(r.site, rt.o.module)) throw new HttpError(404, 'Este recurso está desligado. Ligue em Configurações, Recursos.');
     }

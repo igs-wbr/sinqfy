@@ -32,10 +32,10 @@ export function send(r, status, body, headers = {}) {
 }
 export const redirect = (r, location, headers = {}) => r.res.writeHead(303, { location, ...headers }).end();
 
-/** Tabela de rotas. o = { auth=true, admin, site: 'view'|'edit', module: id de src/modules.js } */
+/** Tabela de rotas. o = { auth=true, admin, site: 'view'|'edit', module: id de src/modules.js, sales: aberta ao papel Comercial } */
 export const routes = [];
 export const route = (method, pattern, o, fn) =>
-  routes.push({ method, o, fn, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '/?$') });
+  routes.push({ method, path: pattern, o, fn, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '/?$') });
 
 export const sitePath = (site, p = '') => `/sites/${encodeURIComponent(site.id)}${p}`;
 

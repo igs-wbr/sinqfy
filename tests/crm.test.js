@@ -291,3 +291,33 @@ test('planilha: a partir de 10 lotes no minuto responde 429', async () => {
   for (let i = n; i < 10; i++) assert.equal((await hook('leads-sheet', { rows: [] })).status, 200);
   assert.equal((await hook('leads-sheet', { rows: [] })).status, 429);
 });
+
+test('papel Comercial: só CRM, Contatos e Conversas dos sites liberados; move e cadastra, sem colunas nem exclusão', async () => {
+  assert.match((await req('/team', { cookie: admin })).text, /<option value="sales">Comercial<\/option>/, 'papel no convite');
+  assert.equal((await req('/team', { cookie: admin, form: [['email', 'vendas@a.dev'], ['role', 'sales'], ['sites', 'crm']] })).status, 200);
+  const uid = (await db.get("SELECT id FROM users WHERE email='vendas@a.dev'")).id;
+  const t = /\/invite\/([\w-]+)/.exec((await req(`/team/${uid}/link`, { cookie: admin, form: {} })).text)[1];
+  await req(`/invite/${t}`, { form: { password: 'senha-vendas-123', confirm: 'senha-vendas-123' } });
+  const vendas = await login('vendas@a.dev', 'senha-vendas-123');
+
+  assert.equal((await req('/sites/crm', { cookie: vendas })).location, '/sites/crm/crm', 'resumo leva ao CRM');
+  const board = await req('/sites/crm/crm', { cookie: vendas });
+  assert.equal(board.status, 200);
+  assert.match(board.text, /action="\/sites\/crm\/crm\/new"/, 'cadastra lead');
+  assert.doesNotMatch(board.text, /\/crm\/stages|href="\/sites\/crm\/(campaigns|orders|traffic|settings|integrations|events)"/, 'menu só com as telas do comercial');
+  for (const p of ['/campaigns', '/orders', '/traffic', '/events', '/settings', '/integrations', '/crm/stages', '/whatsapp', '/audiences', '/saude'])
+    assert.equal((await req('/sites/crm' + p, { cookie: vendas })).status, 404, p);
+  assert.equal((await req('/sites/crm/crm/stages', { cookie: vendas, form: { action: 'add', name: 'Invadida' } })).status, 404);
+
+  assert.equal((await req('/sites/crm/crm/new', { cookie: vendas, form: { name: 'Lead do Comercial', email: 'comercial-lead@exemplo.com', value: '1500' } })).status, 303);
+  const c = await contact('comercial-lead@exemplo.com');
+  const won = await db.get("SELECT id FROM stages WHERE site='crm' AND name='Ganhou'");
+  assert.equal((await req('/sites/crm/crm/move', { cookie: vendas, form: { contact: String(c.id), stage: String(won.id) } })).status, 303);
+  assert.equal((await db.get('SELECT stage_id FROM contacts WHERE id=?', [c.id])).stage_id, won.id);
+  const ficha = await req(`/sites/crm/contacts/${c.id}`, { cookie: vendas });
+  assert.equal(ficha.status, 200);
+  assert.ok(ficha.text.includes('comercial-lead@exemplo.com') && !ficha.text.includes('Excluir dados'), 'vê o contato, sem exclusão');
+  assert.equal((await req(`/sites/crm/contacts/${c.id}`, { cookie: vendas, form: { action: 'erase', confirm: 'EXCLUIR' } })).status, 403);
+  assert.ok(await contact('comercial-lead@exemplo.com'), 'contato continua');
+  assert.equal((await req('/team', { cookie: vendas })).status, 403, 'sem equipe');
+});

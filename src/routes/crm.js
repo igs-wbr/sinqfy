@@ -23,18 +23,18 @@ const contactOf = async (r, id) => {
 const need = () => { if (!piiReady()) throw new HttpError(503, 'O CRM precisa da chave DATA_KEY configurada no servidor.'); };
 
 // ---------- quadro ----------
-route('GET', '/sites/:id/crm', { site: 'view', module: 'crm' }, async r => {
+route('GET', '/sites/:id/crm', { site: 'view', module: 'crm', sales: true }, async r => {
   need();
   const [cols, rows] = await Promise.all([stages(r.site.id), db.all('SELECT * FROM contacts WHERE site=? ORDER BY stage_since DESC LIMIT 1000', [r.site.id])]);
   send(r, 200, V.boardPage(await siteCtx(r, '/crm'), cols, rows.map(reveal), r.q.get('erro')));
 });
-route('POST', '/sites/:id/crm/move', { site: 'edit', module: 'crm' }, async r => {
+route('POST', '/sites/:id/crm/move', { site: 'edit', module: 'crm', sales: true }, async r => {
   const f = await form(r.req), c = await contactOf(r, f.get('contact'));
   await moveContact(r.site, c, Number(f.get('stage')) || 0, { by: r.user.email });
   if (f.get('js') === '1') return r.res.writeHead(204).end(); // arrastar e soltar
   redirect(r, f.get('back') === 'contact' ? sitePath(r.site, `/contacts/${c.id}`) : sitePath(r.site, '/crm'));
 });
-route('POST', '/sites/:id/crm/new', { site: 'edit', module: 'crm' }, async r => {
+route('POST', '/sites/:id/crm/new', { site: 'edit', module: 'crm', sales: true }, async r => {
   need();
   const f = await form(r.req);
   const { contact } = await upsertContact(r.site, { name: f.get('name'), email: f.get('email'), phone: f.get('phone'), value: f.get('value'), source: 'manual', note: `Cadastrado por ${r.user.email}` });
@@ -43,7 +43,7 @@ route('POST', '/sites/:id/crm/new', { site: 'edit', module: 'crm' }, async r => 
 });
 
 // ---------- contatos ----------
-route('GET', '/sites/:id/contacts', { site: 'view', module: 'crm' }, async r => {
+route('GET', '/sites/:id/contacts', { site: 'view', module: 'crm', sales: true }, async r => {
   need();
   // ponytail: busca decifrando até 2000 contatos em memória; índice de busca cifrado se o CRM passar disso
   const q = (r.q.get('q') || '').trim().toLowerCase().slice(0, 100);
@@ -51,7 +51,7 @@ route('GET', '/sites/:id/contacts', { site: 'view', module: 'crm' }, async r => 
   const list = rows.map(reveal).filter(c => !q || [c.name, c.email, c.phone].some(v => v && v.toLowerCase().includes(q))).slice(0, 200);
   send(r, 200, V.contactsPage(await siteCtx(r, '/contacts'), cols, list, q));
 });
-route('GET', '/sites/:id/contacts/:cid', { site: 'view' }, async r => {
+route('GET', '/sites/:id/contacts/:cid', { site: 'view', sales: true }, async r => {
   need();
   const c = reveal(await contactOf(r, r.params.cid));
   await db.run('INSERT INTO audit_log(site, ts, actor, action) VALUES (?,?,?,?)', [r.site.id, Date.now(), r.user.email, `ficha do contato ${c.id} aberta`]);
@@ -60,7 +60,7 @@ route('GET', '/sites/:id/contacts/:cid', { site: 'view' }, async r => {
     c.rid ? db.all('SELECT ts, name, path, utm_campaign, channel FROM events WHERE site=? AND rid=? ORDER BY ts DESC LIMIT 50', [r.site.id, c.rid]) : []]);
   send(r, 200, V.contactPage(await siteCtx(r, '/contacts'), c, cols, logs, events));
 });
-route('POST', '/sites/:id/contacts/:cid', { site: 'edit' }, async r => {
+route('POST', '/sites/:id/contacts/:cid', { site: 'edit', sales: true }, async r => {
   const f = await form(r.req), c = await contactOf(r, r.params.cid), action = f.get('action');
   if (action === 'value') {
     const v = Number(String(f.get('value') || '0').replace(',', '.'));
@@ -71,6 +71,7 @@ route('POST', '/sites/:id/contacts/:cid', { site: 'edit' }, async r => {
     const click = await claimCode(r.site, c, (f.get('code') || '').trim().replace(/[\[\]\s]/g, ''));
     if (!click) return redirect(r, sitePath(r.site, `/contacts/${c.id}?erro=codigo`));
   } else if (action === 'erase') {
+    if (r.user.role === 'sales') throw new HttpError(403, 'Só Dono ou Gestor excluem os dados de um contato.');
     if (f.get('confirm') !== 'EXCLUIR') throw new HttpError(400, 'Digite EXCLUIR para confirmar.');
     await eraseContact(r.site, c.id, r.user.email);
     return redirect(r, sitePath(r.site, '/contacts?ok=excluido'));

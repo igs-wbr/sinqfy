@@ -28,8 +28,10 @@ const regions = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 export const countryName = c => { if (c === '??') return 'Desconhecido'; try { return regions.of(c); } catch { return c; } };
 export const brDate = d => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 export const SCREEN = { mobile: 'Celular', tablet: 'Tablet', laptop: 'Notebook', desktop: 'Desktop', '??': 'Desconhecido' };
-// Papéis dentro da agência (ADR 0009): Dono gerencia sites e equipe; Gestor configura os sites liberados; Cliente só vê.
-export const ROLES = { admin: 'Dono', editor: 'Gestor', viewer: 'Cliente' };
+// Papéis dentro da agência (ADR 0009): Dono gerencia sites e equipe; Gestor configura os sites liberados; Cliente só vê;
+// Comercial só trabalha no CRM, Contatos e Conversas dos sites liberados (rotas com `sales: true`).
+export const ROLES = { admin: 'Dono', editor: 'Gestor', viewer: 'Cliente', sales: 'Comercial' };
+const SALES_TABS = new Set(['/crm', '/contacts', '/conversations']);
 
 export function link(q, changes) {
   const s = new URLSearchParams(q);
@@ -582,7 +584,7 @@ ${NO_LOGIN ? '' : html`<form method="post" action="/logout"><button class="it">$
 // Barra de abas do celular: 4 destinos mais usados (conforme os recursos ligados) e Menu, que abre a gaveta com o resto.
 function tabbar(ctx, href, groups) {
   const has = p => groups.some(g => g.items.some(i => i[0] === p));
-  const tabs = ctx.site.ids ? [['', 'Resumo', 'house'], ['/campaigns', 'Campanhas', 'megaphone'], ['/orders', 'Pedidos', 'list']] : [['', 'Resumo', 'house'], ['/traffic', 'Tráfego', 'chart-column'], has('/crm') ? ['/crm', 'CRM', 'square-kanban'] : ['/orders', 'Pedidos', 'list'], has('/conversations') ? ['/conversations', 'Conversas', 'message-circle'] : ['/events', 'Eventos', 'activity']];
+  const tabs = ctx.user?.role === 'sales' ? [['/crm', 'CRM', 'square-kanban'], ['/contacts', 'Contatos', 'users'], ['/conversations', 'Conversas', 'message-circle']].filter(([p]) => has(p)) : ctx.site.ids ? [['', 'Resumo', 'house'], ['/campaigns', 'Campanhas', 'megaphone'], ['/orders', 'Pedidos', 'list']] : [['', 'Resumo', 'house'], ['/traffic', 'Tráfego', 'chart-column'], has('/crm') ? ['/crm', 'CRM', 'square-kanban'] : ['/orders', 'Pedidos', 'list'], has('/conversations') ? ['/conversations', 'Conversas', 'message-circle'] : ['/events', 'Eventos', 'activity']];
   const inTabs = tabs.some(([p]) => p === ctx.tab);
   return html`<nav class="tabbar" aria-label="Navegação rápida">${tabs.map(([p, t, ic]) => html`<a href="${href(p)}"${on(ctx.tab === p)}><span class="ti">${icon(ic, 20)}</span>${t}</a>`)}<label for="nav-t"${inTabs ? '' : raw(' class="on"')}><span class="ti">${icon('menu', 20)}</span>Menu</label></nav>`;
 }
@@ -593,7 +595,7 @@ function sitePicker(ctx) {
   const link = (href, text, here) => html`<a href="${href}"${here ? raw(' class="on" aria-current="page"') : ''}>${text}</a>`;
   const siteLink = s => link(`/sites/${encodeURIComponent(s.id)}`, s.name, s.id === cur);
   return html`${clients.map(c => html`<details class="sub"${c.sites.some(s => s.id === cur) || cur === '~' + c.key ? raw(' open') : ''}><summary>${c.name}<span class="chev">${icon('chevron-right', 14)}</span></summary>
-${c.all ? link(`/sites/~${c.key}`, 'Todos os funis', cur === '~' + c.key) : ''}${c.sites.map(siteLink)}</details>`)}${loose.map(siteLink)}`;
+${c.all && ctx.user?.role !== 'sales' ? link(`/sites/~${c.key}`, 'Todos os funis', cur === '~' + c.key) : ''}${c.sites.map(siteLink)}</details>`)}${loose.map(siteLink)}`;
 }
 
 function sidebar(ctx) {
@@ -602,7 +604,7 @@ function sidebar(ctx) {
   const href = p => `/sites/${encodeURIComponent(site.id)}${p}${keep && KEEP_PERIOD.has(p) ? '?' + keep : ''}`;
   // Item com recurso (src/modules.js) some quando o recurso está desligado; o 6º campo marca item só de quem edita.
   // Visão do cliente (sites somados): só as telas de vendas que somam (src/clients.js).
-  const groups = site ? NAV.filter(g => !g.edit || ctx.canEdit).map(g => ({ ...g, items: g.items.filter(([p, , , , mod, ed]) => (site.ids ? CLIENT_TABS.has(p) : !mod || enabled(site, mod)) && (!ed || ctx.canEdit)) })).filter(g => g.items.length) : [];
+  const groups = site ? NAV.filter(g => !g.edit || ctx.canEdit).map(g => ({ ...g, items: g.items.filter(([p, , , , mod, ed]) => (site.ids ? CLIENT_TABS.has(p) : !mod || enabled(site, mod)) && (!ed || ctx.canEdit) && (user?.role !== 'sales' || SALES_TABS.has(p))) })).filter(g => g.items.length) : [];
   return html`<input type="checkbox" id="nav-t" class="nav-t" aria-label="Abrir menu de navegação">
 <header class="mtop"><label for="nav-t" class="menu-btn" title="Menu">${icon('menu', 22)}</label>${brand('/')}${site ? html`<span class="site">${site.name}</span>` : ''}</header>
 <aside class="side" id="side" aria-label="Barra lateral">
