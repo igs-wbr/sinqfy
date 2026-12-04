@@ -171,3 +171,48 @@ test('telas, colunas e exclusão a pedido do titular', async () => {
   assert.equal(await contact('joana@exemplo.com'), undefined);
   assert.equal((await db.get("SELECT COUNT(*) n FROM events WHERE site='crm' AND rid=?", [RID])).n, 0, 'eventos desligados do titular');
 });
+
+test('planilha do Lead Ads: lote cria os contatos ligados ao anúncio, status move e avisa a Meta, reenvio não duplica', async () => {
+  const rows = [
+    { id: 'l:1200000000000001', created_time: '2026-12-01T10:00:00-03:00', ad_id: 'ag:333', adset_id: 'as:222', campaign_id: 'c:111', campaign_name: 'Form BF',
+      full_name: 'Ana Planilha', email: 'ana.planilha@x.com', phone_number: 'p:+5511966665555', is_organic: 'false', status: ' QUALIFICADO' },
+    { id: 'l:12345678901234567', 'Full Name': 'Bruno Planilha', 'E-mail': 'bruno.planilha@x.com', status: 'Reunião marcada' },
+  ];
+  const send = async body => { const res = await hook('leads-sheet', body); return [res.status, await res.json()]; };
+  assert.deepEqual(await send({ rows }), [200, { ok: true, created: 2, updated: 0, moved: 1, unknown_status: ['Reunião marcada'] }]);
+  const ana = await contact('ana.planilha@x.com'), qual = await db.get("SELECT id FROM stages WHERE site='crm' AND name='Qualificado'");
+  assert.deepEqual([ana.source, ana.lead_id, ana.campaign_key, ana.adset_key, ana.ad_key, ana.utm_campaign, ana.phone_hash, ana.stage_id],
+    ['planilha', '1200000000000001', '111', '222', '333', 'Form BF', P.hashPhone('5511966665555'), qual.id]);
+  const ev = JSON.parse((await db.get('SELECT payload FROM deliveries WHERE event_id=?', [`crm-${ana.id}-${qual.id}`])).payload);
+  assert.deepEqual([ev.event_name, ev.action_source, ev.user_data.lead_id, ev.custom_data.event_source, ev.custom_data.lead_event_source],
+    ['QualifiedLead', 'system_generated', 1200000000000001, 'crm', 'Sinqfy']);
+  const bruno = await contact('bruno.planilha@x.com');
+  assert.equal(bruno.lead_id, '12345678901234567');
+  const lead = JSON.parse((await db.get(`SELECT payload FROM deliveries WHERE event_id='crm-${bruno.id}-lead'`)).payload);
+  assert.equal(lead.user_data.lead_id, '12345678901234567', '17 dígitos sem perder precisão');
+
+  const count = async () => [(await db.get("SELECT COUNT(*) n FROM contacts WHERE site='crm' AND source='planilha'")).n, (await db.get("SELECT COUNT(*) n FROM deliveries WHERE site='crm'")).n];
+  const before = await count();
+  assert.deepEqual(await send({ rows }), [200, { ok: true, created: 0, updated: 2, moved: 0, unknown_status: ['Reunião marcada'] }]);
+  assert.deepEqual(await count(), before, 'reenvio não duplica contato nem evento');
+  const log = await db.get("SELECT message FROM webhook_log WHERE site='crm' AND platform='leads-sheet' ORDER BY id DESC LIMIT 1");
+  assert.ok(log.message.startsWith('Planilha: 0 novos') && !/Ana |Bruno|@|5511/.test(log.message), 'log sem dado pessoal');
+
+  assert.equal((await send({ rows: Array(201).fill({}) }))[0], 400);
+  assert.equal((await fetch(`${base}/hooks/token-errado/leads-sheet`, { method: 'POST', body: JSON.stringify({ rows }) })).status, 404);
+  assert.equal((await fetch(`${base}/hooks/${W.hookToken(DB.sites.get('crm'), 'leads')}/leads-sheet`, { method: 'POST', body: JSON.stringify({ rows }) })).status, 404, 'token de outro destino');
+
+  const page = await req('/sites/crm/crm/stages', { cookie: admin });
+  assert.ok(page.text.includes(`/hooks/${W.hookToken(DB.sites.get('crm'), 'leads-sheet')}/leads-sheet`) && page.text.includes('function instalar()') && page.text.includes('<code>Qualificado</code>'));
+});
+
+test('webhook de leads com stage: move o contato achado por e-mail ou lead_id (aviso de troca de etapa de outro CRM)', async () => {
+  const stage = async name => (await db.get("SELECT id FROM stages WHERE site='crm' AND name=?", [name])).id;
+  const res = await hook('leads', { email: 'pedro@x.com', stage: 'proposta' });
+  assert.deepEqual([res.status, await res.json()], [200, { ok: true, moved: true }]);
+  assert.equal((await contact('pedro@x.com')).stage_id, await stage('Proposta'));
+  assert.deepEqual(await (await hook('leads', { lead_id: 'l:12345678901234567', status: 'Perdeu' })).json(), { ok: true, moved: true });
+  assert.equal((await contact('bruno.planilha@x.com')).stage_id, await stage('Perdeu'));
+  assert.deepEqual(await (await hook('leads', { email: 'pedro@x.com', stage: 'Inexistente' })).json(), { ok: true, moved: false, unknown_stage: 'Inexistente' });
+  assert.equal((await db.get("SELECT COUNT(*) n FROM contacts WHERE site='crm' AND lead_id='12345678901234567'")).n, 1, 'sem contato duplicado pelo lead_id');
+});

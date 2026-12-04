@@ -4,6 +4,9 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+### Novo
+- Lead Ads pela planilha Google (`/hooks/<token>/leads-sheet` e Apps Script pronto em CRM, Colunas e entradas): leads com campanha, conjunto, anúncio e `lead_id`; a coluna `status` move o contato e manda o evento da coluna à Meta. O webhook de leads aceita `stage` e `lead_id`, para a troca de etapa vinda de outro CRM. Conversões de CRM saem com `lead_event_source: Sinqfy` e `lead_id` de 17 dígitos sem perder precisão.
+
 ## [1.5.0] - 2026-12-03
 
 ### Mudou

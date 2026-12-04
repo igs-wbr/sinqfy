@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db, env, sites, loadSites } from '../db.js';
 import { route, send, redirect, form, readBody, origin, sitePath, HttpError } from '../http.js';
 import { siteCtx } from '../auth.js';
-import { stages, upsertContact, moveContact, reveal, eraseContact, metaCrmEvent, log, SOURCES } from '../crm.js';
+import { stages, upsertContact, moveContact, reveal, eraseContact, metaCrmEvent, log, SOURCES, stageByName } from '../crm.js';
 import { enqueue, metaReady } from '../dispatch.js';
 import { hookToken, adKey, secretsOf } from '../sales/webhooks.js';
 import { piiReady, seal, open } from '../pii.js';
@@ -83,7 +83,8 @@ const EVENT_RE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 route('GET', '/sites/:id/crm/stages', { site: 'edit', module: 'crm' }, async r => {
   const cols = await stages(r.site.id);
   const counts = new Map((await db.all('SELECT stage_id, COUNT(*) n FROM contacts WHERE site=? GROUP BY stage_id', [r.site.id])).map(x => [x.stage_id, x.n]));
-  const o = origin(r.req), urls = { leads: `${o}/hooks/${hookToken(r.site, 'leads')}/leads`, metaLeads: `${o}/hooks/${hookToken(r.site, 'meta-leads')}/meta-leads` };
+  const o = origin(r.req), urls = { leads: `${o}/hooks/${hookToken(r.site, 'leads')}/leads`, metaLeads: `${o}/hooks/${hookToken(r.site, 'meta-leads')}/meta-leads`,
+    leadsSheet: `${o}/hooks/${hookToken(r.site, 'leads-sheet')}/leads-sheet` };
   send(r, 200, V.stagesPage(await siteCtx(r, '/crm'), cols, counts, r.q.get('erro'), urls));
 });
 route('POST', '/sites/:id/crm/stages', { site: 'edit', module: 'crm' }, async r => {
@@ -139,19 +140,33 @@ const hmacOk = (secret, raw, header, prefix = '') => {
   const want = Buffer.from(prefix + createHmac('sha256', secret).update(raw).digest('hex')), got = Buffer.from(String(header || ''));
   return want.length === got.length && timingSafeEqual(want, got);
 };
-/** Lead que chega de fora: contato no CRM e, se a Meta estiver configurada, um Lead offline (uma vez por contato). */
-async function inboundLead(site, d, platform, now = Date.now()) {
+/**
+ * Lead que chega de fora: contato no CRM e, se a Meta estiver configurada, um Lead offline (uma vez por contato).
+ * Retorna { contact, created } ou null. `quiet`: sem linha no log (o lote da planilha grava uma linha só).
+ */
+async function inboundLead(site, d, platform, now = Date.now(), quiet = false) {
   const { contact, created } = await upsertContact(site, d, now);
-  if (!contact) return false;
+  if (!contact) return null;
   if (created && metaReady(site)) {
     const ev = metaCrmEvent(site, contact, { id: 'lead', event_name: 'Lead' }, now);
     if (ev) await enqueue(site.id, 'meta', ev.event_id, 'Lead', ev, now);
   }
-  await hookLog(site.id, platform, `lead-${contact.id}`, 1, created ? 'Novo lead no CRM' : 'Lead já existia: dados completados', now);
-  return true;
+  if (!quiet) await hookLog(site.id, platform, `lead-${contact.id}`, 1, created ? 'Novo lead no CRM' : 'Lead já existia: dados completados', now);
+  return { contact, created };
+}
+// IDs da Meta: só dígitos. Na planilha do Lead Ads vêm com prefixo (l:lead, c:campanha, as:conjunto, ag:anúncio).
+const metaId = v => /^(?:[a-z]{1,2}:)?(\d{1,30})$/i.exec(String(v ?? '').trim())?.[1] || '';
+const leadIdOf = v => { const id = metaId(v); return id.length >= 5 ? id : null; };
+/** `stage`/`status` com o nome de uma coluna: move o contato (a coluna com evento avisa a Meta). 'moved', 'same', 'unknown' ou null sem status. */
+async function toStage(site, cols, contact, name, by, now = Date.now()) {
+  if (!String(name ?? '').trim()) return null;
+  const st = stageByName(cols, name);
+  if (!st) return 'unknown';
+  return await moveContact(site, contact, st.id, { by, now }) ? 'moved' : 'same';
 }
 
-// Formato próprio: { name, email, phone, rid, value, utm_source, utm_campaign, utm_medium, utm_content } (Elementor, RD, n8n, Make)
+// Formato próprio: { name, email, phone, rid, value, utm_source, utm_campaign, utm_medium, utm_content } (Elementor, RD, n8n, Make).
+// Com `stage` (ou `status`) = nome da coluna, move o contato achado por `lead_id`, e-mail ou telefone: serve para o aviso de troca de etapa de qualquer CRM.
 route('POST', '/hooks/:token/leads', { auth: false }, async r => {
   const site = siteByHook(r.params.token, 'leads');
   const raw = await readBody(r.req, 64 * 1024);
@@ -160,9 +175,41 @@ route('POST', '/hooks/:token/leads', { auth: false }, async r => {
   if (secret && !hmacOk(secret, raw, r.req.headers['x-rastro-signature'], 'sha256=')) return r.res.writeHead(401, { 'content-type': 'application/json' }).end('{"ok":false}');
   if (await tooMany(site.id, 'webhook')) return r.res.writeHead(429, { 'content-type': 'application/json' }).end('{"ok":false}');
   const b = jsonOr(raw, null) || Object.fromEntries(new URLSearchParams(raw));
-  const ok = await inboundLead(site, { name: b.name || b.nome, email: b.email, phone: b.phone || b.telefone || b.whatsapp, rid: /^[\w-]{22}$/.test(b.rid || '') ? b.rid : null,
-    value: b.value, source: 'webhook', utm: { source: b.utm_source, campaign: b.utm_campaign }, campaign_key: adKey(b.utm_campaign), adset_key: adKey(b.utm_medium), ad_key: adKey(b.utm_content) }, 'leads');
-  r.res.writeHead(ok ? 200 : 400, { 'content-type': 'application/json' }).end(JSON.stringify({ ok }));
+  const lead = await inboundLead(site, { name: b.name || b.nome, email: b.email, phone: b.phone || b.telefone || b.whatsapp, rid: /^[\w-]{22}$/.test(b.rid || '') ? b.rid : null,
+    lead_id: leadIdOf(b.lead_id), value: b.value, source: 'webhook', utm: { source: b.utm_source, campaign: b.utm_campaign },
+    campaign_key: adKey(b.utm_campaign), adset_key: adKey(b.utm_medium), ad_key: adKey(b.utm_content) }, 'leads');
+  const moved = lead && await toStage(site, await stages(site.id), lead.contact, b.stage ?? b.status, 'webhook de leads');
+  r.res.writeHead(lead ? 200 : 400, { 'content-type': 'application/json' })
+    .end(JSON.stringify({ ok: !!lead, ...(moved && { moved: moved === 'moved' }), ...(moved === 'unknown' && { unknown_stage: String(b.stage ?? b.status).slice(0, 40) }) }));
+});
+
+// Lead Ads pela planilha (grátis, sem app da Meta): a integração nativa da Meta grava cada lead numa planilha Google e o
+// Apps Script de CRM > Colunas e entradas manda as linhas novas ou alteradas: { rows: [{ id, campaign_id, ..., status }] }, até 200.
+// `status` com o nome de uma coluna move o contato. Reenviar a mesma linha não duplica contato nem evento.
+const keyOf = k => String(k).trim().toLowerCase().replace(/[\s-]+/g, '_');
+route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
+  const site = siteByHook(r.params.token, 'leads-sheet'), raw = await readBody(r.req, 1024 * 1024);
+  const reply = (status, body) => r.res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+  if (!site || !piiReady()) return reply(404, { ok: false });
+  const rows = jsonOr(raw, {})?.rows;
+  if (!Array.isArray(rows) || rows.length > 200) return reply(400, { ok: false, error: 'Envie { rows: [...] } com até 200 linhas' });
+  if (await tooMany(site.id, 'planilha')) return reply(429, { ok: false });
+  const now = Date.now(), cols = await stages(site.id), out = { ok: true, created: 0, updated: 0, moved: 0, unknown_status: [] };
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const v = Object.fromEntries(Object.entries(row).map(([k, x]) => [keyOf(k), String(x ?? '').trim()]));
+    const pick = (...names) => names.map(n => (Object.hasOwn(v, n) ? v[n] : '')).find(Boolean) || '';
+    const lead = await inboundLead(site, { lead_id: leadIdOf(pick('id', 'lead_id')), name: pick('full_name', 'nome_completo', 'nome', 'name', 'first_name'),
+      email: pick('email', 'e_mail'), phone: pick('phone_number', 'telefone', 'phone', 'whatsapp'), source: 'planilha', utm: { source: 'facebook', campaign: pick('campaign_name') },
+      campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true);
+    if (!lead) continue;
+    out[lead.created ? 'created' : 'updated']++;
+    const status = pick('status'), st = await toStage(site, cols, lead.contact, status, 'planilha', now);
+    if (st === 'moved') out.moved++;
+    else if (st === 'unknown' && out.unknown_status.length < 20 && !out.unknown_status.includes(status.slice(0, 40))) out.unknown_status.push(status.slice(0, 40));
+  }
+  await hookLog(site.id, 'leads-sheet', 'planilha', 1, `Planilha: ${out.created} novos, ${out.updated} já existiam, ${out.moved} movidos${out.unknown_status.length ? `, ${out.unknown_status.length} status sem coluna` : ''}`, now);
+  reply(200, out);
 });
 
 // Lead Ads da Meta: verificação da assinatura do webhook (GET) e aviso de lead novo (POST, busca os dados na Graph API).
