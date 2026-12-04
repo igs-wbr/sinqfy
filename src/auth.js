@@ -1,5 +1,6 @@
 import { db, env, sites, sha, newToken } from './db.js';
 import { DAY } from './time.js';
+import { clientKey } from './clients.js';
 
 // ---------- sessões de login (cookie HttpOnly; o banco guarda só o hash do token) ----------
 export const cookieToken = req => /(?:^|;\s*)sid=([^;]+)/.exec(req.headers.cookie || '')?.[1];
@@ -32,18 +33,19 @@ export const failed = ip => db.run(`INSERT INTO login_fails VALUES (?, 1, ?)
 [ip, Date.now() + 15 * 60e3, Date.now()]);
 export const clearFails = ip => db.run('DELETE FROM login_fails WHERE ip=?', [ip]);
 
-// ---------- permissões: admin vê tudo; editor e leitor só os sites liberados; só admin/editor alteram ----------
+// ---------- permissões: admin vê tudo; dono vê e altera todos os sites dos clientes liberados (inclusive os que vierem depois);
+// gestor, cliente e comercial só os sites liberados; só admin, dono e gestor alteram ----------
 export const memberSites = async uid => new Set((await db.all('SELECT site_id FROM user_sites WHERE user_id=?', [uid])).map(x => x.site_id));
 // Agências (ADR 0009): ninguém enxerga site de outra agência, nem o dono (admin) dela. O papel vale dentro da agência.
 const sameAgency = (u, id) => sites.get(id)?.agency_id === u.agency_id;
 export async function allowedSites(u) {
   const mine = [...sites.values()].filter(s => s.agency_id === u.agency_id);
   if (u.role === 'admin') return mine;
-  const ids = await memberSites(u.id);
-  return mine.filter(s => ids.has(s.id));
+  const ids = await memberSites(u.id); // o dono guarda clientes como "~chave" em user_sites (src/clients.js)
+  return mine.filter(s => u.role === 'owner' ? !!s.client && ids.has('~' + clientKey(s.client)) : ids.has(s.id));
 }
-export const canView = async (u, id) => sameAgency(u, id) && (u.role === 'admin' || !!await db.get('SELECT 1 FROM user_sites WHERE user_id=? AND site_id=?', [u.id, id]));
-export const canEdit = async (u, id) => sameAgency(u, id) && (u.role === 'admin' || (u.role === 'editor' && await canView(u, id)));
+export const canView = async (u, id) => sameAgency(u, id) && (await allowedSites(u)).some(s => s.id === id);
+export const canEdit = async (u, id) => ['admin', 'owner', 'editor'].includes(u.role) && await canView(u, id);
 
 /** Contexto passado às views. */
 export const ctx = (r, extra = {}) => ({ nonce: r.nonce, user: r.user, q: r.q, ...extra });

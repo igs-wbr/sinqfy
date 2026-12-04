@@ -4,6 +4,14 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.8.0] - 2026-12-04
+
+### Novo
+- Papel **Dono** por cliente: em Equipe, o Dono recebe clientes em vez de sites e vê e configura todos os sites de cada cliente liberado, inclusive os que o cliente ganhar depois, com a visão somada "Todos os funis". Não mexe na equipe nem cria ou apaga site.
+
+### Mudou
+- O papel que vê tudo na agência agora se chama **Admin** (antes "Dono"). Quem já tinha esse papel continua com o mesmo acesso.
+
 ## [1.7.3] - 2026-12-04
 
 ### Novo

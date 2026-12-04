@@ -30,7 +30,7 @@ export const brDate = d => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 export const SCREEN = { mobile: 'Celular', tablet: 'Tablet', laptop: 'Notebook', desktop: 'Desktop', '??': 'Desconhecido' };
 // Papéis dentro da agência (ADR 0009): Dono gerencia sites e equipe; Gestor configura os sites liberados; Cliente só vê;
 // Comercial só trabalha no CRM, Contatos e Conversas dos sites liberados (rotas com `sales: true`).
-export const ROLES = { admin: 'Dono', editor: 'Gestor', viewer: 'Cliente', sales: 'Comercial' };
+export const ROLES = { admin: 'Admin', owner: 'Dono', editor: 'Gestor', viewer: 'Cliente', sales: 'Comercial' };
 const SALES_TABS = new Set(['/crm', '/contacts', '/conversations']);
 
 export function link(q, changes) {
@@ -271,6 +271,7 @@ table.txt th,table.txt td{text-align:left}table.txt .num{text-align:right}table.
 .msg time{display:block;margin-top:2px;text-align:right;font:400 11px var(--mono);color:var(--muted)}.msg.out time{color:rgba(255,255,255,.85)}
 .steps{margin:10px 0 12px;padding-left:20px;display:grid;gap:6px;color:var(--ink2)}textarea{font:500 13px/1.5 var(--mono)}
 .answers{display:grid;gap:4px 0;margin:12px 0 0}.answers dt{color:var(--muted);font-size:13px;margin-top:10px}.answers dt:first-child{margin-top:0}.answers dd{margin:0;font-weight:500}
+.acc-clients{display:none}:is(form,tr):has(select[name=role] option[value=owner]:checked) .acc-clients{display:block}:is(form,tr):has(select[name=role] option[value=owner]:checked) .acc-sites{display:none}:is(form,tr):has(select[name=role] option[value=admin]:checked) :is(.acc-sites,.acc-clients){display:none}
 .tag.new{color:var(--link);background:var(--info-bg);border-color:transparent;font-weight:600}.tag.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.tag.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}.tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 details.dl{display:inline-block}details.dl>summary{list-style:none;cursor:pointer}details.dl>summary::-webkit-details-marker{display:none}details.dl[open]>div{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-size:12px;max-width:360px;white-space:normal}
 .tag{display:inline-block;font:400 12px/1 var(--mono);padding:4px 6px;margin:2px 4px 2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink2)}

@@ -223,7 +223,7 @@ Opcional. Faça quando o básico estiver funcionando.
 - **WhatsApp:** troque o link `wa.me` do botão por um **link rastreável** (tela WhatsApp). Com a Cloud API oficial, as conversas chegam no Sinqfy ligadas ao anúncio. Detalhes em [Integrações, seção 7](integracoes.md#7-whatsapp).
 - **CRM:** formulários do site viram leads sozinhos. Monte as colunas do seu processo e ligue um evento à coluna "Qualificado" para a Meta aprender quem vira cliente.
 - **Recursos opcionais** (Configurações → Recursos): recuperação de boleto e Pix pelo WhatsApp, públicos para remarketing, retenção de vídeo, robô por palavra-chave e checkout com Pix. O que cada um faz está no [manual](manual.md#recursos-que-cada-site-liga-ou-desliga).
-- **Equipe e clientes:** convide pessoas em **Equipe** (Dono, Gestor, Cliente ou Comercial, que só vê o CRM) ou mande o **link público** de tráfego.
+- **Equipe e clientes:** convide pessoas em **Equipe** (Admin, Dono do cliente, Gestor, Cliente ou Comercial, que só vê o CRM) ou mande o **link público** de tráfego.
 
 ## Deu errado? Problemas comuns
 

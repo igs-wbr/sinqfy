@@ -73,7 +73,7 @@ O menu da esquerda muda conforme os recursos ligados no site (veja [Recursos](#r
 | **Conversas** | Ver o WhatsApp ligado ao anúncio | Conversas da Cloud API, com a origem de cada contato e sugestão de coluna do CRM |
 | **Públicos** | Fazer remarketing na Meta | Arquivos CSV em hash de compradores, de quem não pagou e de cada coluna do CRM (recurso opcional) |
 
-### Configurar (só Dono e Gestor)
+### Configurar (só Admin, Dono e Gestor)
 
 | Tela | Para que serve |
 |---|---|
@@ -84,8 +84,8 @@ O menu da esquerda muda conforme os recursos ligados no site (veja [Recursos](#r
 
 ### Rodapé do menu
 
-- **Sites:** criar e listar os sites da agência (só Dono).
-- **Equipe:** convidar pessoas e escolher quais sites cada uma vê (só Dono).
+- **Sites:** criar e listar os sites da agência (só Admin).
+- **Equipe:** convidar pessoas e escolher quais sites ou clientes cada uma vê (só Admin).
 - **Agências:** separar clientes em agências isoladas (só o dono da instalação).
 - **Conta:** trocar a sua senha.
 - **Tema:** claro ou escuro.
@@ -108,7 +108,8 @@ Em **Configurações → Recursos**. Desligado, o item some do menu e as tarefas
 
 | Papel | Pode |
 |---|---|
-| **Dono** | Tudo na agência: sites, equipe, integrações, exclusão |
+| **Admin** | Tudo na agência: sites, equipe, integrações, exclusão |
+| **Dono** | Ver e configurar todos os sites dos clientes liberados para ele, inclusive os que o cliente ganhar depois. Não mexe na equipe, não cria nem apaga site |
 | **Gestor** | Ver e configurar os sites liberados para ele |
 | **Cliente** | Só ver os sites liberados, sem mudar nada |
 | **Comercial** | Trabalhar no CRM, nos Contatos e nas Conversas dos sites liberados: mover cards (a coluna com evento avisa a Meta), cadastrar lead e editar o valor. Não vê vendas, campanhas, tráfego nem configurações, e não exclui contato |

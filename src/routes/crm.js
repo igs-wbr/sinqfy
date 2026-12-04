@@ -86,7 +86,7 @@ route('POST', '/sites/:id/contacts/:cid', { site: 'edit', sales: true }, async r
     const click = await claimCode(r.site, c, (f.get('code') || '').trim().replace(/[\[\]\s]/g, ''));
     if (!click) return redirect(r, sitePath(r.site, `/contacts/${c.id}?erro=codigo`));
   } else if (action === 'erase') {
-    if (r.user.role === 'sales') throw new HttpError(403, 'Só Dono ou Gestor excluem os dados de um contato.');
+    if (r.user.role === 'sales') throw new HttpError(403, 'Só Admin, Dono ou Gestor excluem os dados de um contato.');
     if (f.get('confirm') !== 'EXCLUIR') throw new HttpError(400, 'Digite EXCLUIR para confirmar.');
     await eraseContact(r.site, c.id, r.user.email);
     return redirect(r, sitePath(r.site, '/contacts?ok=excluido'));

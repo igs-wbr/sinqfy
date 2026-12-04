@@ -92,3 +92,34 @@ test('novo site entra num cliente existente ou num novo', async () => {
   assert.equal((await make({ id: 'solto' })).status, 303);
   assert.deepEqual(['jean3', 'novo1', 'solto'].map(id => DB.sites.get(id).client), ['Jean', 'Agentise', '']);
 });
+
+test('Dono do cliente vê e altera todos os sites do cliente, inclusive os novos, e nada além', async () => {
+  // Dono marca o cliente; site solto e cliente inventado não entram.
+  assert.equal((await req('/team', { cookie: admin, form: [['email', 'dono@a.dev'], ['role', 'owner'], ['sites', '~jean'], ['sites', 'outro'], ['sites', '~inventado']] })).status, 200);
+  const uid = (await db.get("SELECT id FROM users WHERE email='dono@a.dev'")).id;
+  assert.deepEqual((await db.all('SELECT site_id FROM user_sites WHERE user_id=?', [uid])).map(x => x.site_id), ['~jean']);
+  const t = /\/invite\/([\w-]+)/.exec((await req(`/team/${uid}/link`, { cookie: admin, form: {} })).text)[1];
+  await req(`/invite/${t}`, { form: { password: 'senha-dono-1234', confirm: 'senha-dono-1234' } });
+  const dono = await login('dono@a.dev', 'senha-dono-1234');
+
+  for (const id of ['ahsd', 'black', 'jean3']) assert.equal((await req(`/sites/${id}`, { cookie: dono })).status, 200, id);
+  assert.equal((await req('/sites/outro', { cookie: dono })).status, 404, 'site de outro cliente');
+  assert.equal((await req('/sites/~jean/campaigns', { cookie: dono })).status, 200, 'visão somada do cliente');
+  assert.equal((await req('/sites/black/integrations', { cookie: dono })).status, 200, 'configura');
+  assert.equal((await save('black', 'Jean', 'BLACK997').then(() => req('/sites/black/settings', { cookie: dono, form: { action: 'share_on' } }))).status, 303);
+  for (const p of ['/team', '/sites']) assert.equal((await req(p, { cookie: dono })).status, 403, p);
+  assert.equal((await req('/sites/black/delete', { cookie: dono, form: { confirm: 'black' } })).status, 403, 'não apaga site');
+
+  await req('/sites', { cookie: admin, form: { id: 'jean4', name: 'jean4', timezone: 'America/Sao_Paulo', currency: 'BRL', client: 'Jean' } });
+  assert.equal((await req('/sites/jean4', { cookie: dono })).status, 200, 'site novo do cliente entra sozinho');
+
+  // Trocar para Gestor apaga os clientes e passa a valer site a site.
+  await req(`/team/${uid}`, { cookie: admin, form: [['role', 'editor'], ['sites', 'black'], ['sites', '~jean']] });
+  assert.deepEqual((await db.all('SELECT site_id FROM user_sites WHERE user_id=?', [uid])).map(x => x.site_id), ['black']);
+  assert.equal((await req('/sites/ahsd', { cookie: dono })).status, 404);
+
+  const team = (await req('/team', { cookie: admin })).text;
+  assert.match(team, /<option value="owner">Dono<\/option>/);
+  assert.match(team, /<option value="admin">Admin<\/option>/);
+  assert.match(team, /value="~jean"[^>]*>Jean <small class="muted">\(4 sites\)/);
+});

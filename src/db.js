@@ -244,7 +244,7 @@ async function migrate() {
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS answers_enc TEXT;
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS attended BIGINT DEFAULT 0;
     ALTER TABLE contacts ALTER COLUMN attended DROP DEFAULT;
-    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check, ADD CONSTRAINT users_role_check CHECK(role IN ('admin','editor','viewer','sales'));
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check, ADD CONSTRAINT users_role_check CHECK(role IN ('admin','owner','editor','viewer','sales'));
   `);
   for (const { id } of await db.all('SELECT id FROM sites WHERE webhook_token IS NULL')) await db.run('UPDATE sites SET webhook_token=? WHERE id=?', [newToken(), id]);
 

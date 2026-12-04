@@ -1,6 +1,7 @@
 // Páginas administrativas: configurações do site, sites, equipe, conta, login e convite.
 import { html, raw, MARK, layout, pageHead, notice, num, money, ROLES } from './ui.js';
 import { MODULES, chosen } from '../modules.js';
+import { clientKey } from '../clients.js';
 
 const TIMEZONES = ['UTC', ...Intl.supportedValuesOf('timeZone').filter(t => t !== 'UTC')];
 const tzSelect = cur => html`<select name="timezone">${TIMEZONES.map(t => html`<option${t === cur ? raw(' selected') : ''}>${t}</option>`)}</select>`;
@@ -50,19 +51,26 @@ ${notice(err, true)}
 
 const siteChecks = (allSites, chosen, form) => allSites.length
   ? html`<div class="checks">${allSites.map(s => html`<label><input type="checkbox" name="sites" value="${s.id}"${form ? html` form="${form}"` : ''}${chosen.has(s.id) ? raw(' checked') : ''}>${s.name}</label>`)}</div>` : html`<span class="muted">Nenhum site cadastrado.</span>`;
+// Dono marca clientes ("~chave": todos os sites do cliente, inclusive os futuros); os outros papéis marcam sites. O CSS mostra a lista do papel escolhido.
+const clientChecks = (allSites, chosen, form) => {
+  const list = [...new Map(allSites.filter(s => s.client).map(s => [clientKey(s.client), s.client])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'));
+  return list.length ? html`<div class="checks">${list.map(([k, name]) => html`<label><input type="checkbox" name="sites" value="~${k}"${form ? html` form="${form}"` : ''}${chosen.has('~' + k) ? raw(' checked') : ''}>${name} <small class="muted">(${((n) => `${n} ${n === 1 ? 'site' : 'sites'}`)(allSites.filter(s => clientKey(s.client) === k).length)})</small></label>`)}</div>`
+    : html`<span class="muted">Nenhum cliente. Dê um cliente aos sites em Configurações.</span>`;
+};
+const access = (allSites, chosen, form) => html`<div class="acc-sites">${siteChecks(allSites, chosen, form)}</div><div class="acc-clients">${clientChecks(allSites, chosen, form)}</div>`;
 const roleSelect = (cur, form) => html`<select name="role" aria-label="Papel"${form ? html` form="${form}"` : ''}>${Object.entries(ROLES).map(([k, t]) => html`<option value="${k}"${k === cur ? raw(' selected') : ''}>${t}</option>`)}</select>`;
 
 export function teamPage(ctx, users, allSites, { link: inviteLink, err } = {}) {
-  return layout(ctx, 'Equipe', html`${pageHead('Agência · Equipe', raw('Quem vê <em>o quê</em>'), raw('<b>Dono</b>: tudo na agência, inclusive equipe e sites. <b>Gestor</b>: vê e configura os sites liberados (integrações, funis, link público). <b>Cliente</b>: só vê os sites liberados. <b>Comercial</b>: trabalha no CRM, nos contatos e nas conversas dos sites liberados (move cards, cadastra leads, edita valor), sem ver vendas, campanhas, tráfego nem configurações.'))}
+  return layout(ctx, 'Equipe', html`${pageHead('Agência · Equipe', raw('Quem vê <em>o quê</em>'), raw('<b>Admin</b>: tudo na agência, inclusive equipe e sites. <b>Dono</b>: vê e configura todos os sites dos clientes liberados, inclusive os que o cliente ganhar depois. <b>Gestor</b>: vê e configura os sites liberados (integrações, funis, link público). <b>Cliente</b>: só vê os sites liberados. <b>Comercial</b>: trabalha no CRM, nos contatos e nas conversas dos sites liberados (move cards, cadastra leads, edita valor), sem ver vendas, campanhas, tráfego nem configurações.'))}
 ${notice(err, true)}
 ${inviteLink ? notice(html`Link de acesso, válido por 7 dias. Envie para a pessoa:<pre><code>${inviteLink}</code></pre>`) : ''}
 <section class="card"><h2>Convidar pessoa</h2><form method="post" action="/team" class="stack" style="margin-top:14px;max-width:none">
 <div class="fields"><label class="f">E-mail<input type="email" name="email" required></label><label class="f">Nome<input name="name" maxlength="80"></label><label class="f">Papel${roleSelect('viewer')}</label></div>
-<div><span class="lbl" style="margin-bottom:6px">Sites liberados (o Dono vê todos)</span>${siteChecks(allSites, new Set())}</div><div><button class="primary">Convidar</button></div></form></section>
-<section class="card" style="margin-top:16px"><h2>Membros</h2><div class="tw" style="margin-top:12px"><table class="left"><thead><tr><th scope="col">Pessoa</th><th scope="col">Papel</th><th scope="col">Sites liberados</th><th scope="col">Ações</th></tr></thead><tbody>${users.map(u => {
+<div><span class="lbl acc-sites" style="margin-bottom:6px">Sites liberados (o Admin vê todos)</span><span class="lbl acc-clients" style="margin-bottom:6px">Clientes liberados (o Dono vê todos os sites de cada um)</span>${access(allSites, new Set())}</div><div><button class="primary">Convidar</button></div></form></section>
+<section class="card" style="margin-top:16px"><h2>Membros</h2><div class="tw" style="margin-top:12px"><table class="left"><thead><tr><th scope="col">Pessoa</th><th scope="col">Papel</th><th scope="col">Acesso</th><th scope="col">Ações</th></tr></thead><tbody>${users.map(u => {
     const me = u.id === ctx.user.id, fid = `u${u.id}`;
     return html`<tr><td><b>${u.name || u.email}</b>${me ? html` <span class="muted">(você)</span>` : ''}<br><small>${u.email}</small>${u.pass ? '' : html`<br><span class="badge st-pending">convite pendente</span>`}</td>
-<td>${me ? html`<span class="badge">${ROLES[u.role]}</span>` : roleSelect(u.role, fid)}</td><td>${me ? html`<span class="muted">${u.role === 'admin' ? 'Todos' : '-'}</span>` : siteChecks(allSites, u.sites, fid)}</td>
+<td>${me ? html`<span class="badge">${ROLES[u.role]}</span>` : roleSelect(u.role, fid)}</td><td>${me ? html`<span class="muted">${u.role === 'admin' ? 'Todos' : '-'}</span>` : access(allSites, u.sites, fid)}</td>
 <td>${me ? '' : html`<div class="row" style="gap:4px"><form method="post" action="/team/${u.id}" id="${fid}"><button>Salvar</button></form><form method="post" action="/team/${u.id}/link"><button class="link">Novo link de acesso</button></form><form method="post" action="/team/${u.id}/delete"><button class="link danger">Remover</button></form></div>`}</td></tr>`;
   })}</tbody></table></div></section>`);
 }

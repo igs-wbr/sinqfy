@@ -10,7 +10,7 @@ import { runJobs } from '../jobs.js';
 import { ROLES } from '../views/ui.js';
 import { removeHost } from '../cloudflare.js';
 import { MODULES, fromForm } from '../modules.js';
-import { clientSites } from '../clients.js';
+import { clientSites, clientKey } from '../clients.js';
 import * as V from '../views/admin.js';
 
 const TIMEZONES = new Set(['UTC', ...Intl.supportedValuesOf('timeZone')]);
@@ -111,10 +111,13 @@ async function teamView(r, extra = {}) {
   const users = await Promise.all((await db.all('SELECT * FROM users WHERE agency_id=? ORDER BY created', [r.user.agency_id])).map(async u => ({ ...u, sites: await memberSites(u.id) })));
   send(r, extra.err ? 400 : 200, V.teamPage(ctx(r, { tab: 'team' }), users, await allowedSites(r.user), extra));
 }
-const setSites = (r, uid, ids) => db.batch([
-  ['DELETE FROM user_sites WHERE user_id=?', [uid]],
-  ...[...new Set(ids)].filter(id => sites.get(id)?.agency_id === r.user.agency_id).map(id => ['INSERT INTO user_sites VALUES (?,?)', [uid, id]]),
-]);
+// Dono: clientes da agência, guardados como "~chave" (vale para os sites que o cliente ganhar depois). Demais papéis: sites.
+const setSites = (r, uid, ids, role) => {
+  const ok = role === 'owner'
+    ? id => id.startsWith('~') && [...sites.values()].some(s => s.agency_id === r.user.agency_id && s.client && '~' + clientKey(s.client) === id)
+    : id => sites.get(id)?.agency_id === r.user.agency_id;
+  return db.batch([['DELETE FROM user_sites WHERE user_id=?', [uid]], ...[...new Set(ids)].filter(ok).map(id => ['INSERT INTO user_sites VALUES (?,?)', [uid, id]])]);
+};
 async function issueLink(r, u) {
   const t = newToken(), url = `${origin(r.req)}/invite/${t}`;
   await db.run('UPDATE users SET invite=?, invite_expires=? WHERE id=?', [sha(t), Date.now() + 7 * DAY, u.id]);
@@ -133,14 +136,14 @@ route('POST', '/team', { admin: true }, async r => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !Object.hasOwn(ROLES, role)) return teamView(r, { err: 'E-mail ou papel inválido.' });
   if (await db.get('SELECT 1 FROM users WHERE lower(email)=lower(?)', [email])) return teamView(r, { err: 'Já existe alguém com esse e-mail.' });
   const { rows: [{ id: uid }] } = await db.run('INSERT INTO users(email, name, role, created, agency_id) VALUES (?,?,?,?,?) RETURNING id', [email, (f.get('name') || '').trim().slice(0, 80), role, Date.now(), r.user.agency_id]);
-  await setSites(r, uid, f.getAll('sites'));
+  await setSites(r, uid, f.getAll('sites'), role);
   teamView(r, await issueLink(r, await db.get('SELECT * FROM users WHERE id=?', [uid])));
 });
 route('POST', '/team/:uid', { admin: true }, async r => {
   const u = await member(r), f = await form(r.req), role = f.get('role') || '';
   if (!Object.hasOwn(ROLES, role)) throw new HttpError(400, 'Papel inválido.');
   await db.run('UPDATE users SET role=? WHERE id=?', [role, u.id]);
-  await setSites(r, u.id, f.getAll('sites'));
+  await setSites(r, u.id, f.getAll('sites'), role);
   redirect(r, '/team');
 });
 route('POST', '/team/:uid/link', { admin: true }, async r => teamView(r, await issueLink(r, await member(r))));
