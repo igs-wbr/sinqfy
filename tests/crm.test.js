@@ -338,3 +338,21 @@ test('valor da venda: digitado em reais ao mover para Ganhou vai no Purchase; fi
   assert.deepEqual([ev.event_name, ev.custom_data.value, ev.custom_data.currency], ['Purchase', 2350.9, 'BRL']);
   assert.match((await req(`/sites/crm/contacts/${c.id}`, { cookie: admin })).text, /href="https:\/\/wa\.me\/5521976543210"/);
 });
+
+test('lead novo: etiqueta Novo no card até alguém do time atender; cadastro à mão já nasce atendido', async () => {
+  assert.equal((await hook('leads', { email: 'novo-lead@exemplo.com', name: 'Lead Novo' })).status, 200);
+  const c = await contact('novo-lead@exemplo.com');
+  assert.equal(c.attended, null, 'chegou pelo webhook: não atendido');
+  const card = async () => ((await req('/sites/crm/crm', { cookie: admin })).text.split('</article>').find(a => a.includes(`data-id="${c.id}"`)) || '').includes('class="tag new"');
+  assert.equal(await card(), true, 'card com Novo');
+  assert.match((await req(`/sites/crm/contacts/${c.id}`, { cookie: admin })).text, /Marcar como atendido/);
+  assert.equal(await card(), true, 'só abrir a ficha não atende');
+  assert.equal((await req(`/sites/crm/contacts/${c.id}`, { cookie: admin, form: { action: 'attend' } })).status, 303);
+  assert.equal(await card(), false, 'botão atende');
+  assert.equal((await hook('leads', { email: 'novo-2@exemplo.com' })).status, 200);
+  const c2 = await contact('novo-2@exemplo.com'), st = await db.get("SELECT id FROM stages WHERE site='crm' AND name='Em conversa'");
+  await req('/sites/crm/crm/move', { cookie: admin, form: { contact: String(c2.id), stage: String(st.id), js: '1' } });
+  assert.ok((await contact('novo-2@exemplo.com')).attended > 0, 'mover o card atende');
+  await req('/sites/crm/crm/new', { cookie: admin, form: { name: 'À mão', email: 'a-mao@exemplo.com' } });
+  assert.ok((await contact('a-mao@exemplo.com')).attended > 0, 'cadastro à mão já atendido');
+});

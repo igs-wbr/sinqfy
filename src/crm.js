@@ -102,6 +102,9 @@ export function metaCrmEvent(site, c, stage, now = Date.now()) {
   return { event_name: stage.event_name, event_time: Math.floor(now / 1000), event_id: `crm-${c.id}-${stage.id}`, action_source: 'system_generated', user_data, custom_data };
 }
 
+/** Lead atendido: some a etiqueta Novo. Vale a 1ª ação de alguém do time (mover, valor, código do WhatsApp, botão); automação não conta. */
+export const attend = (site, id, now = Date.now()) => db.run('UPDATE contacts SET attended=? WHERE id=? AND site=? AND attended IS NULL', [now, id, site.id]);
+
 /**
  * Move o card. Com evento na coluna e Meta configurada, a conversão vai para a fila (uma vez por contato e coluna).
  * `silent`: só move (ex.: compra que chegou pelo webhook, cujo Purchase já foi enviado).

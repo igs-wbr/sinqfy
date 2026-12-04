@@ -7,7 +7,7 @@ import { siteCtx } from '../auth.js';
 import { record, allowedHost } from '../tracking/ingest.js';
 import { clickLink, handleCloud, newSlug, waReady, parseRules, rulesOf } from '../whatsapp.js';
 import { enabled } from '../modules.js';
-import { stages, reveal, moveContact } from '../crm.js';
+import { stages, reveal, moveContact, attend } from '../crm.js';
 import { hookToken, secretsOf } from '../sales/webhooks.js';
 import { open, seal, normPhone, piiReady } from '../pii.js';
 import * as V from '../views/whatsapp.js';
@@ -131,7 +131,10 @@ route('GET', '/sites/:id/conversations/:cid', { site: 'view', module: 'whatsapp'
 route('POST', '/sites/:id/conversations/:cid', { site: 'edit', module: 'whatsapp', sales: true }, async r => {
   const f = await form(r.req), c = await db.get('SELECT * FROM contacts WHERE id=? AND site=?', [Number(r.params.cid) || 0, r.site.id]);
   if (!c) throw new HttpError(404, 'Conversa não encontrada.');
-  if (f.get('action') === 'accept' && c.suggest_stage) await moveContact(r.site, c, c.suggest_stage, { by: `sugestão aceita por ${r.user.email}` });
+  if (f.get('action') === 'accept' && c.suggest_stage) {
+    await attend(r.site, c.id);
+    await moveContact(r.site, c, c.suggest_stage, { by: `sugestão aceita por ${r.user.email}` });
+  }
   else if (f.get('action') === 'dismiss') await db.run('UPDATE contacts SET suggest_stage=NULL, suggest_reason=NULL WHERE id=?', [c.id]);
   else throw new HttpError(400, 'Ação inválida.');
   redirect(r, sitePath(r.site, `/conversations/${c.id}`));
