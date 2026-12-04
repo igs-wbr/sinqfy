@@ -271,6 +271,21 @@ test('planilha com o cabeçalho real da Meta: nome_completo, perguntas do formul
   assert.deepEqual([c.lead_id, c.campaign_key, c.ad_key, c.stage_id, !!c.name_enc || !!c.name], ['1300000000000001', '120200000000013', '120200000000011', qual.id, true]);
 });
 
+test('planilha: lead antigo entra no CRM sem Lead para a Meta; recente sai com a data do formulário; etapa de lead antigo sai', async () => {
+  const day = 864e5, old = new Date(Date.now() - 30 * day).toISOString(), recent = new Date(Date.now() - 36e5);
+  const res = await hook('leads-sheet', { rows: [
+    { id: 'l:1400000000000001', created_time: old, email: 'antigo.planilha@x.com' },
+    { id: 'l:1400000000000002', created_time: recent.toISOString(), email: 'recente.planilha@x.com' }] });
+  assert.equal((await res.json()).created, 2);
+  const antigo = await contact('antigo.planilha@x.com'), recente = await contact('recente.planilha@x.com');
+  assert.equal(await db.get(`SELECT 1 FROM deliveries WHERE event_id='crm-${antigo.id}-lead'`), undefined, 'lead de 30 dias não vira Lead na Meta');
+  const ev = JSON.parse((await db.get(`SELECT payload FROM deliveries WHERE event_id='crm-${recente.id}-lead'`)).payload);
+  assert.equal(ev.event_time, Math.floor(recent.getTime() / 1000), 'Lead com a data do formulário');
+  await hook('leads-sheet', { rows: [{ id: 'l:1400000000000001', created_time: old, email: 'antigo.planilha@x.com', lead_status: 'Qualificado' }] });
+  const qual = await db.get("SELECT id FROM stages WHERE site='crm' AND name='Qualificado'");
+  assert.ok(await db.get(`SELECT 1 FROM deliveries WHERE event_id='crm-${antigo.id}-${qual.id}'`), 'etapa do lead antigo vai para a Meta');
+});
+
 test('planilha: a partir de 10 lotes no minuto responde 429', async () => {
   const n = (await db.get("SELECT COUNT(*) n FROM webhook_log WHERE site='crm' AND platform='leads-sheet' AND ts>?", [Date.now() - 60e3])).n;
   for (let i = n; i < 10; i++) assert.equal((await hook('leads-sheet', { rows: [] })).status, 200);
