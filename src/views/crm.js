@@ -1,7 +1,7 @@
 // CRM: quadro por coluna, lista de contatos, ficha com linha do tempo e configuração das colunas e das entradas de lead.
 import { html, raw, layout, pageHead, notice, num, money, icon } from './ui.js';
 import { SOURCES } from '../crm.js';
-import { maskEmail, maskPhone } from '../pii.js';
+import { maskEmail, maskPhone, normPhone } from '../pii.js';
 
 const KIND = { open: 'Em andamento', won: 'Ganho', lost: 'Perdido' };
 const days = ts => Math.max(0, Math.floor((Date.now() - ts) / 864e5));
@@ -23,22 +23,29 @@ ${err === 'dados' ? notice('Informe pelo menos e-mail ou telefone válido.', tru
 ${ctx.canEdit ? html`<details class="newlead" style="margin-bottom:16px"><summary class="btn">${icon('plus', 16)}Novo lead</summary><div class="card"><form method="post" action="${base}/crm/new" class="stack" style="max-width:none">
 <div class="fields"><label class="f">Nome<input name="name" maxlength="120"></label><label class="f">E-mail<input name="email" type="email"></label>
 <label class="f">Telefone<input name="phone" type="tel"></label><label class="f">Valor (R$)<input name="value" inputmode="decimal"></label></div><div><button class="primary">Cadastrar</button></div></form></div></details>` : ''}
-<div class="board" data-move="${base}/crm/move">${cols.map(col => html`<section class="col" data-stage="${col.id}" aria-labelledby="col-${col.id}">
+<div class="board" data-move="${base}/crm/move">${cols.map(col => html`<section class="col" data-stage="${col.id}"${col.event_name === 'Purchase' ? raw(' data-purchase="1"') : ''} aria-labelledby="col-${col.id}">
 <header><h2 id="col-${col.id}">${col.name}</h2><span class="cnt-n" aria-label="${num(by.get(col.id).length)} contatos">${num(by.get(col.id).length)}</span>${col.event_name || col.kind !== 'open' ? html`<div class="ctags">${col.kind === 'won' ? html`<span class="tag ok">Ganho</span>` : col.kind === 'lost' ? html`<span class="tag bad">Perdido</span>` : ''}${col.event_name ? html`<span class="tag" title="Ao entrar aqui, a Meta recebe ${col.event_name}">Meta · ${col.event_name}</span>` : ''}</div>` : ''}</header>
-<div class="cards">${by.get(col.id).map(c => html`<article class="kcard"${ctx.canEdit ? raw(' draggable="true"') : ''} data-id="${c.id}">
+<div class="cards">${by.get(col.id).map(c => html`<article class="kcard"${ctx.canEdit ? raw(' draggable="true"') : ''} data-id="${c.id}" data-value="${c.value || 0}">
 <div class="kh"><a href="${base}/contacts/${c.id}">${label(c)}</a>${ctx.canEdit ? html`<span class="grip" title="Arraste para outra coluna">${icon('grip-vertical', 16)}</span>` : ''}</div><div class="meta">${origin(c)}${c.value > 0 ? html`<span class="val">${money(c.value, s.currency)}</span>` : ''}<span class="age" title="Nesta coluna há ${days(c.stage_since)} dias">${days(c.stage_since)}d</span></div>
 ${ctx.canEdit ? html`<form method="post" action="${base}/crm/move" class="mv"><input type="hidden" name="contact" value="${c.id}"><label class="sr" for="mv-${c.id}">Mover para</label>
 <select id="mv-${c.id}" name="stage">${cols.map(o => html`<option value="${o.id}"${o.id === col.id ? raw(' selected') : ''}>${o.name}</option>`)}</select><button>Mover</button></form>` : ''}</article>`)}
 <p class="empty">${ctx.canEdit ? 'Arraste um card para cá.' : 'Nenhum contato.'}</p></div></section>`)}</div>
-${ctx.canEdit ? html`<script nonce="${ctx.nonce}">(function(){var b=document.querySelector('.board'),drag=null;if(!b)return;
+${ctx.canEdit ? html`<dialog class="valdlg" id="valdlg"><form method="dialog" class="stack" style="max-width:none"><h2>Valor da venda</h2><p class="muted">Vai junto no Purchase para a Meta. Em branco, a venda vai sem valor.</p>
+<label class="f">Valor (${s.currency})<input name="v" inputmode="decimal" autocomplete="off" placeholder="1.500,00"></label><div class="row"><button value="ok" class="primary">Mover</button><button value="cancel" formnovalidate>Cancelar</button></div></form></dialog>
+<script nonce="${ctx.nonce}">(function(){var b=document.querySelector('.board'),drag=null,d=document.getElementById('valdlg'),pend=null;if(!b)return;
+// Coluna com Purchase e card sem valor: pergunta o valor antes de mover (go(null) = sem valor).
+function ask(card,col,go){if(!col.dataset.purchase||+card.dataset.value>0)return go(null);pend=go;d.returnValue='';d.querySelector('input').value='';d.showModal()}
+d.addEventListener('close',function(){var go=pend;pend=null;if(go&&d.returnValue==='ok')go(d.querySelector('input').value.trim()||null)});
+b.addEventListener('submit',function(e){var f=e.target.closest('.mv');if(!f||f.dataset.ok)return;var col=b.querySelector('.col[data-stage="'+f.stage.value+'"]'),card=f.closest('.kcard');if(!col||!col.dataset.purchase||+card.dataset.value>0)return;
+e.preventDefault();ask(card,col,function(v){if(v!=null){var i=document.createElement('input');i.type='hidden';i.name='value';i.value=v;f.append(i)}f.dataset.ok=1;f.requestSubmit()})});
 b.addEventListener('dragstart',function(e){drag=e.target.closest('.kcard');if(drag){e.dataTransfer.effectAllowed='move';drag.classList.add('dragging')}});
 b.addEventListener('dragend',function(){if(drag)drag.classList.remove('dragging');drag=null;b.querySelectorAll('.over').forEach(function(x){x.classList.remove('over')})});
 b.addEventListener('dragover',function(e){var c=e.target.closest('.col');if(c&&drag){e.preventDefault();c.classList.add('over')}});
 b.addEventListener('dragleave',function(e){var c=e.target.closest('.col');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
 b.addEventListener('drop',function(e){var c=e.target.closest('.col');if(!c||!drag)return;e.preventDefault();c.classList.remove('over');var card=drag,from=card.closest('.col');if(from===c)return;
-c.querySelector('.cards').prepend(card);card.querySelector('select').value=c.dataset.stage;
-fetch(b.dataset.move,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'js=1&contact='+card.dataset.id+'&stage='+c.dataset.stage})
-.then(function(r){if(!r.ok)throw 0;[from,c].forEach(function(x){x.querySelector('.cnt-n').textContent=x.querySelectorAll('.kcard').length})}).catch(function(){location.reload()})});})()</script>` : ''}`);
+ask(card,c,function(v){c.querySelector('.cards').prepend(card);card.querySelector('select').value=c.dataset.stage;
+fetch(b.dataset.move,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:'js=1&contact='+card.dataset.id+'&stage='+c.dataset.stage+(v!=null?'&value='+encodeURIComponent(v):'')})
+.then(function(r){if(!r.ok)throw 0;if(v!=null)return location.reload();[from,c].forEach(function(x){x.querySelector('.cnt-n').textContent=x.querySelectorAll('.kcard').length})}).catch(function(){location.reload()})})});})()</script>` : ''}`);
 }
 
 export function contactsPage(ctx, cols, list, q) {
@@ -57,15 +64,16 @@ export function contactPage(ctx, c, cols, logs, events) {
   const s = ctx.site, base = `/sites/${encodeURIComponent(s.id)}`, stage = cols.find(o => o.id === c.stage_id);
   const timeline = [...logs.map(l => ({ ts: l.ts, text: l.text, kind: 'crm' })), ...events.map(e => ({ ts: e.ts, text: `${e.name === 'pageview' ? 'Visitou' : e.name} ${e.path}${e.utm_campaign ? ` · ${e.utm_campaign}` : ''}`, kind: 'site' }))].sort((a, b) => b.ts - a.ts);
   return layout(ctx, `${c.name || 'Contato'} · ${s.name}`, html`
-${pageHead(`${s.name} · Contato`, c.name || `Contato ${c.id}`, html`${origin(c)} · desde ${when(ctx, c.created)}`, html`<a class="btn" href="${base}/crm">${icon('arrow-left', 16)}Voltar ao quadro</a>`)}
+${pageHead(`${s.name} · Contato`, c.name || `Contato ${c.id}`, html`${origin(c)} · desde ${when(ctx, c.created)}`, html`${normPhone(c.phone) ? html`<a class="btn" href="https://wa.me/${normPhone(c.phone)}" target="_blank" rel="noopener">${icon('message-circle', 16)}Conversar no WhatsApp</a>` : ''}<a class="btn" href="${base}/crm">${icon('arrow-left', 16)}Voltar ao quadro</a>`)}
 <div class="record">
 <div class="stack">
 <section class="card"><h2>Dados</h2><dl class="kv"><dt>Coluna</dt><dd>${stage ? html`<span class="badge">${stage.name}</span>` : '-'}</dd><dt>Valor</dt><dd>${c.value > 0 ? html`<b>${money(c.value, s.currency)}</b>` : '-'}</dd>
 <dt>E-mail</dt><dd>${c.email || '-'}</dd><dt>Telefone</dt><dd>${c.phone || '-'}</dd>
 <dt>Campanha</dt><dd>${c.utm_campaign || '-'}</dd><dt>Clique ligado</dt><dd>${c.rid ? 'sim (cookie do site)' : c.lead_id ? `Lead Ads (${c.lead_id})` : 'não'}</dd></dl></section>
 ${ctx.canEdit ? html`<section class="card"><h2>Negócio</h2><form method="post" action="${base}/crm/move" class="row" style="margin-top:14px"><input type="hidden" name="contact" value="${c.id}"><input type="hidden" name="back" value="contact">
-<label class="f">Coluna<select name="stage">${cols.map(o => html`<option value="${o.id}"${o.id === c.stage_id ? raw(' selected') : ''}>${o.name}${o.event_name ? ` (envia ${o.event_name})` : ''}</option>`)}</select></label><button class="primary">Mover</button></form>
-<form method="post" action="${base}/contacts/${c.id}" class="row" style="margin-top:14px"><input type="hidden" name="action" value="value"><label class="f">Valor do negócio (${s.currency})<input name="value" value="${c.value || ''}" inputmode="decimal"></label><button>Salvar valor</button></form>
+<label class="f">Coluna<select name="stage">${cols.map(o => html`<option value="${o.id}"${o.id === c.stage_id ? raw(' selected') : ''}>${o.name}${o.event_name ? ` (envia ${o.event_name})` : ''}</option>`)}</select></label>
+<label class="f">Valor do negócio (${s.currency})<input name="value" value="${c.value || ''}" inputmode="decimal" placeholder="1.500,00"></label><button class="primary">Salvar</button></form>
+<p class="muted" style="margin:6px 0 0;font-size:13px">O valor vai junto no Purchase quando o contato entra na coluna de venda.</p>
 <form method="post" action="${base}/contacts/${c.id}" class="row" style="margin-top:14px"><input type="hidden" name="action" value="code"><label class="f">Código do WhatsApp<span>O código entre colchetes na primeira mensagem, ex.: R7K2Q. Liga o contato ao clique no anúncio.</span><input name="code" maxlength="9" autocomplete="off"></label><button>Ligar código</button></form>
 ${ctx.q.get('erro') === 'codigo' ? notice('Código não encontrado ou já usado em outro contato.', true) : ''}</section>
 ${ctx.user.role === 'sales' ? '' : html`<section class="card"><h2>Excluir dados (LGPD)</h2><p class="muted">Apaga o contato e o histórico dele, a pedido do titular. Não dá para desfazer.</p>

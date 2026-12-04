@@ -28,8 +28,23 @@ route('GET', '/sites/:id/crm', { site: 'view', module: 'crm', sales: true }, asy
   const [cols, rows] = await Promise.all([stages(r.site.id), db.all('SELECT * FROM contacts WHERE site=? ORDER BY stage_since DESC LIMIT 1000', [r.site.id])]);
   send(r, 200, V.boardPage(await siteCtx(r, '/crm'), cols, rows.map(reveal), r.q.get('erro')));
 });
+// Valor digitado no padrão brasileiro: "1.500,00", "1500,5", "1.500" (milhar) ou "1500.50". null = vazio; NaN = inválido.
+export const parseValue = v => {
+  const s = String(v ?? '').replace(/R\$|\s/g, '');
+  if (!s) return null;
+  return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : /^\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s);
+};
 route('POST', '/sites/:id/crm/move', { site: 'edit', module: 'crm', sales: true }, async r => {
-  const f = await form(r.req), c = await contactOf(r, f.get('contact'));
+  const f = await form(r.req), c = await contactOf(r, f.get('contact')), v = parseValue(f.get('value'));
+  // Valor antes de mover: o Purchase da coluna de venda leva o valor.
+  if (v != null) {
+    if (!(v >= 0 && v < 1e9)) throw new HttpError(400, 'Valor inválido.');
+    if (v !== c.value) {
+      await db.run('UPDATE contacts SET value=?, updated=? WHERE id=?', [v, Date.now(), c.id]);
+      await log(r.site.id, c.id, `Valor alterado para ${v} (${r.user.email})`);
+      c.value = v;
+    }
+  }
   await moveContact(r.site, c, Number(f.get('stage')) || 0, { by: r.user.email });
   if (f.get('js') === '1') return r.res.writeHead(204).end(); // arrastar e soltar
   redirect(r, f.get('back') === 'contact' ? sitePath(r.site, `/contacts/${c.id}`) : sitePath(r.site, '/crm'));
@@ -37,7 +52,7 @@ route('POST', '/sites/:id/crm/move', { site: 'edit', module: 'crm', sales: true 
 route('POST', '/sites/:id/crm/new', { site: 'edit', module: 'crm', sales: true }, async r => {
   need();
   const f = await form(r.req);
-  const { contact } = await upsertContact(r.site, { name: f.get('name'), email: f.get('email'), phone: f.get('phone'), value: f.get('value'), source: 'manual', note: `Cadastrado por ${r.user.email}` });
+  const { contact } = await upsertContact(r.site, { name: f.get('name'), email: f.get('email'), phone: f.get('phone'), value: parseValue(f.get('value')) || 0, source: 'manual', note: `Cadastrado por ${r.user.email}` });
   if (!contact) return redirect(r, sitePath(r.site, '/crm?erro=dados'));
   redirect(r, sitePath(r.site, `/contacts/${contact.id}`));
 });
@@ -62,12 +77,7 @@ route('GET', '/sites/:id/contacts/:cid', { site: 'view', sales: true }, async r 
 });
 route('POST', '/sites/:id/contacts/:cid', { site: 'edit', sales: true }, async r => {
   const f = await form(r.req), c = await contactOf(r, r.params.cid), action = f.get('action');
-  if (action === 'value') {
-    const v = Number(String(f.get('value') || '0').replace(',', '.'));
-    if (!(v >= 0 && v < 1e9)) throw new HttpError(400, 'Valor inválido.');
-    await db.run('UPDATE contacts SET value=?, updated=? WHERE id=?', [v, Date.now(), c.id]);
-    await log(r.site.id, c.id, `Valor alterado para ${v} (${r.user.email})`);
-  } else if (action === 'code') {
+  if (action === 'code') {
     const click = await claimCode(r.site, c, (f.get('code') || '').trim().replace(/[\[\]\s]/g, ''));
     if (!click) return redirect(r, sitePath(r.site, `/contacts/${c.id}?erro=codigo`));
   } else if (action === 'erase') {
