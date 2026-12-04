@@ -270,7 +270,7 @@ table.txt th,table.txt td{text-align:left}table.txt .num{text-align:right}table.
 .msg.out{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--primary);border-color:var(--primary);color:#fff}
 .msg time{display:block;margin-top:2px;text-align:right;font:400 11px var(--mono);color:var(--muted)}.msg.out time{color:rgba(255,255,255,.85)}
 .steps{margin:10px 0 12px;padding-left:20px;display:grid;gap:6px;color:var(--ink2)}textarea{font:500 13px/1.5 var(--mono)}
-.tag.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.tag.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}.tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.tag.new{color:var(--link);background:var(--info-bg);border-color:transparent;font-weight:600}.tag.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.tag.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}.tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 details.dl{display:inline-block}details.dl>summary{list-style:none;cursor:pointer}details.dl>summary::-webkit-details-marker{display:none}details.dl[open]>div{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-size:12px;max-width:360px;white-space:normal}
 .tag{display:inline-block;font:400 12px/1 var(--mono);padding:4px 6px;margin:2px 4px 2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink2)}
 /* tabelas */

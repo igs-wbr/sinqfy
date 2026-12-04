@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.7.2] - 2026-12-04
+
+### Novo
+- CRM: etiqueta **Novo** no card e na ficha de quem chegou (planilha, formulário, webhook, Lead Ads, WhatsApp) e ainda não foi atendido. Sai quando alguém do time move o card, salva o valor, liga o código do WhatsApp ou clica em **Marcar como atendido**; só abrir a ficha não conta. Lead cadastrado à mão já nasce atendido, e os contatos que já existiam contam como atendidos.
+
 ## [1.7.1] - 2026-12-04
 
 ### Mudou

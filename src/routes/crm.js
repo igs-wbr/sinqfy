@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { db, env, sites, loadSites } from '../db.js';
 import { route, send, redirect, form, readBody, origin, sitePath, HttpError } from '../http.js';
 import { siteCtx } from '../auth.js';
-import { stages, upsertContact, moveContact, reveal, eraseContact, metaCrmEvent, log, SOURCES, stageByName } from '../crm.js';
+import { stages, upsertContact, moveContact, reveal, eraseContact, metaCrmEvent, log, SOURCES, stageByName, attend } from '../crm.js';
 import { enqueue, metaReady } from '../dispatch.js';
 import { hookToken, adKey, secretsOf } from '../sales/webhooks.js';
 import { piiReady, seal, open } from '../pii.js';
@@ -36,6 +36,7 @@ export const parseValue = v => {
 };
 route('POST', '/sites/:id/crm/move', { site: 'edit', module: 'crm', sales: true }, async r => {
   const f = await form(r.req), c = await contactOf(r, f.get('contact')), v = parseValue(f.get('value'));
+  await attend(r.site, c.id);
   // Valor antes de mover: o Purchase da coluna de venda leva o valor.
   if (v != null) {
     if (!(v >= 0 && v < 1e9)) throw new HttpError(400, 'Valor inválido.');
@@ -54,6 +55,7 @@ route('POST', '/sites/:id/crm/new', { site: 'edit', module: 'crm', sales: true }
   const f = await form(r.req);
   const { contact } = await upsertContact(r.site, { name: f.get('name'), email: f.get('email'), phone: f.get('phone'), value: parseValue(f.get('value')) || 0, source: 'manual', note: `Cadastrado por ${r.user.email}` });
   if (!contact) return redirect(r, sitePath(r.site, '/crm?erro=dados'));
+  await attend(r.site, contact.id); // cadastrado à mão: já está sendo atendido
   redirect(r, sitePath(r.site, `/contacts/${contact.id}`));
 });
 
@@ -77,7 +79,9 @@ route('GET', '/sites/:id/contacts/:cid', { site: 'view', sales: true }, async r 
 });
 route('POST', '/sites/:id/contacts/:cid', { site: 'edit', sales: true }, async r => {
   const f = await form(r.req), c = await contactOf(r, r.params.cid), action = f.get('action');
-  if (action === 'code') {
+  if (action === 'attend') await attend(r.site, c.id);
+  else if (action === 'code') {
+    await attend(r.site, c.id);
     const click = await claimCode(r.site, c, (f.get('code') || '').trim().replace(/[\[\]\s]/g, ''));
     if (!click) return redirect(r, sitePath(r.site, `/contacts/${c.id}?erro=codigo`));
   } else if (action === 'erase') {
