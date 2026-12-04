@@ -4,6 +4,15 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.7.1] - 2026-12-04
+
+### Mudou
+- CRM: no computador, o quadro ocupa a largura toda e mostra todas as colunas (a partir de 1.600 px de tela, as 6 colunas padrão cabem sem rolar).
+- CRM: ao levar para a coluna de venda (evento `Purchase`) um card sem valor, o painel pergunta o valor da venda, que vai junto no `Purchase` para a Meta. Na ficha, coluna e valor ficam no mesmo formulário. O valor aceita o padrão brasileiro (`1.500,00`), também no Novo lead.
+
+### Novo
+- Ficha do contato com telefone: botão **Conversar no WhatsApp**, que abre a conversa no WhatsApp do celular ou do computador.
+
 ## [1.7.0] - 2026-12-04
 
 ### Novo

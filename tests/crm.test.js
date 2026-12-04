@@ -321,3 +321,20 @@ test('papel Comercial: só CRM, Contatos e Conversas dos sites liberados; move e
   assert.ok(await contact('comercial-lead@exemplo.com'), 'contato continua');
   assert.equal((await req('/team', { cookie: vendas })).status, 403, 'sem equipe');
 });
+
+test('valor da venda: digitado em reais ao mover para Ganhou vai no Purchase; ficha abre o WhatsApp do contato', async () => {
+  const { parseValue } = await import('../src/routes/crm.js');
+  assert.deepEqual(['1.500,00', 'R$ 1.500', '1500,5', '1500.50', '', 'abc'].map(parseValue), [1500, 1500, 1500.5, 1500.5, null, NaN]);
+  assert.equal((await req('/sites/crm/crm/new', { cookie: admin, form: { name: 'Venda Valor', email: 'venda-valor@exemplo.com', phone: '(21) 97654-3210', value: '' } })).status, 303);
+  const c = await contact('venda-valor@exemplo.com');
+  const won = await db.get("SELECT id FROM stages WHERE site='crm' AND event_name='Purchase'");
+  const board = (await req('/sites/crm/crm', { cookie: admin })).text;
+  assert.match(board, new RegExp(`data-stage="${won.id}" data-purchase="1"`), 'coluna de venda marcada para pedir o valor');
+  assert.match(board, /<dialog class="valdlg"/);
+  assert.equal((await req('/sites/crm/crm/move', { cookie: admin, form: { contact: String(c.id), stage: String(won.id), value: 'abc' } })).status, 400);
+  assert.equal((await req('/sites/crm/crm/move', { cookie: admin, form: { contact: String(c.id), stage: String(won.id), value: '2.350,90' } })).status, 303);
+  assert.equal((await contact('venda-valor@exemplo.com')).value, 2350.9);
+  const ev = JSON.parse((await db.get("SELECT payload FROM deliveries WHERE site='crm' AND event_id=?", [`crm-${c.id}-${won.id}`])).payload);
+  assert.deepEqual([ev.event_name, ev.custom_data.value, ev.custom_data.currency], ['Purchase', 2350.9, 'BRL']);
+  assert.match((await req(`/sites/crm/contacts/${c.id}`, { cookie: admin })).text, /href="https:\/\/wa\.me\/5521976543210"/);
+});

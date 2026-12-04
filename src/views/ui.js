@@ -238,6 +238,9 @@ table.txt th,table.txt td{text-align:left}table.txt .num{text-align:right}table.
 @media (hover:hover) and (pointer:fine){.js .kcard:not(:focus-within) .mv{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);padding:0;border:0}}
 .cards .empty{display:grid;place-items:center;min-height:88px;padding:12px;border:1px dashed var(--line2);border-radius:8px;font-size:13px;text-align:center}.cards:has(.kcard) .empty{display:none}
 .newlead>summary{list-style:none;display:inline-flex;align-items:center;gap:6px}.newlead>summary::-webkit-details-marker{display:none}.newlead[open]>.card{margin-top:10px;max-width:760px}
+/* Quadro no computador: ocupa a largura toda e divide entre as colunas (mínimo de 190 px: 6 colunas cabem a partir de 1.600 px de tela; passou disso, rola). */
+@media (min-width:900px){main:has(.board){max-width:none}.board>.col{flex:1 0 190px}}
+.valdlg{width:min(92vw,420px);padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}.valdlg::backdrop{background:rgba(0,0,0,.45)}.valdlg h2{margin:0}
 @media (max-width:899px){.board{scroll-snap-type:x mandatory;margin:0 -16px;padding:2px 16px 12px;scroll-padding:0 16px}.board>.col{flex-basis:min(84vw,300px)}}
 .kv{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:10px 16px;margin:14px 0 0}.kv dt{color:var(--muted);font:400 12px/1.7 var(--sans)}.kv dd{margin:0;word-break:break-word}
 .record{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}.record>.stack{gap:16px}@media (max-width:899px){.record{grid-template-columns:1fr}}
