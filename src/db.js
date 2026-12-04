@@ -240,6 +240,8 @@ async function migrate() {
     ALTER TABLE ad_entities ADD COLUMN IF NOT EXISTS url_tags TEXT;
     -- Papel Comercial (só CRM, Contatos e Conversas): amplia a lista de papéis aceitos.
     -- Lead atendido (some a etiqueta Novo do card). Quem já existia conta como atendido (0); contato novo nasce NULL.
+    -- Respostas das perguntas do formulário do Lead Ads (lista [pergunta, resposta] em JSON, cifrada com seal()).
+    ALTER TABLE contacts ADD COLUMN IF NOT EXISTS answers_enc TEXT;
     ALTER TABLE contacts ADD COLUMN IF NOT EXISTS attended BIGINT DEFAULT 0;
     ALTER TABLE contacts ALTER COLUMN attended DROP DEFAULT;
     ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check, ADD CONSTRAINT users_role_check CHECK(role IN ('admin','editor','viewer','sales'));
