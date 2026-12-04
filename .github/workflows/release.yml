@@ -2,13 +2,41 @@ name: Pacote
 # Cada tag vX.Y.Z vira uma versão no GitHub com o pacote pronto para instalar (ADR 0026):
 #   sinqfy.zip (download pelo site), sinqfy.tar.gz (usado pelo instalador) e instalar.sh.
 # Links fixos para a versão mais recente: https://github.com/igs-wbr/sinqfy/releases/latest/download/<arquivo>
+# E a imagem Docker pronta (amd64 e arm64) em ghcr.io/igs-wbr/sinqfy:vX.Y.Z e :latest, que o instalador baixa
+# em vez de compilar na VPS. O pacote só sai depois da imagem, para o instalador nunca achar a versão sem ela.
 on:
   push:
     tags: ['v*']
 permissions:
   contents: write
+  packages: write
 jobs:
+  imagem:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/igs-wbr/sinqfy:${{ github.ref_name }}
+            ghcr.io/igs-wbr/sinqfy:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.licenses=MIT
+
   pacote:
+    needs: imagem
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
