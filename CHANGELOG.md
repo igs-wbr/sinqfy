@@ -4,6 +4,20 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.6.0] - 2026-12-03
+
+### Novo
+- **Instalação em um comando, sem domínio e sem SSH.** O `instalar.sh` pergunta só o e-mail do admin e se há domínio. Sem domínio, descobre o IP público da VPS e publica o painel com HTTPS automático (Caddy e Let's Encrypt) em `https://<ip-com-hífens>.sslip.io`. Túnel da Cloudflare e proxy próprio viraram opção avançada.
+- Instalação sem perguntas, para o campo **User data** (cloud-init) da VPS: as respostas vêm de `SINQFY_EMAIL`, `SINQFY_PASSWORD`, `SINQFY_DOMAIN`, `SINQFY_MODE` e `SINQFY_TUNNEL_TOKEN`.
+- O instalador abre as portas 80 e 443 no `ufw` (se ativo), grava link, e-mail e senha em `~/sinqfy/CREDENCIAIS.txt` (só o dono lê), testa o link de fora no fim e diz o que conferir se não abrir (firewall do provedor, DNS).
+- Imagem Docker pronta em `ghcr.io/igs-wbr/sinqfy` (amd64 e arm64), com a tag de cada versão e `latest`. O instalador baixa a imagem em vez de compilar na VPS; `SINQFY_VERSION` no `.env` fixa uma versão e `docker compose build app` continua compilando do código.
+- Tela **Está funcionando?** (`/sites/<id>/saude`, no menu Visão): checklist verde, amarelo e vermelho de script no site, domínio `t.`, Meta (conexão, último envio aceito e falhas da fila), vendas e leads, UTM nos anúncios e modo de teste da Meta, cada item com o que fazer para corrigir.
+- Lead Ads pela planilha Google (`/hooks/<token>/leads-sheet` e Apps Script pronto em CRM, Colunas e entradas): leads com campanha, conjunto, anúncio e `lead_id`; a coluna `status` move o contato e manda o evento da coluna à Meta. O webhook de leads aceita `stage` e `lead_id`, para a troca de etapa vinda de outro CRM. Conversões de CRM saem com `lead_event_source: Sinqfy` e `lead_id` de 17 dígitos sem perder precisão.
+
+### Mudou
+- Guia do iniciante: a etapa do servidor virou criar a VPS (Hetzner, Hostinger ou Oracle), colar o comando e abrir o link. Domínio e Cloudflare deixaram de ser pré-requisito.
+- Quem já instalou: rodar o instalador de novo atualiza código e imagem e mantém o `deploy/.env` e o banco.
+
 ## [1.5.0] - 2026-12-03
 
 ### Mudou

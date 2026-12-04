@@ -7,7 +7,8 @@ const KIND = { open: 'Em andamento', won: 'Ganho', lost: 'Perdido' };
 const days = ts => Math.max(0, Math.floor((Date.now() - ts) / 864e5));
 const when = (ctx, ts) => new Date(ts).toLocaleString('pt-BR', { timeZone: ctx.site.timezone, dateStyle: 'short', timeStyle: 'short' });
 const label = c => c.name || maskEmail(c.email) || maskPhone(c.phone) || `Contato ${c.id}`;
-const origin = c => html`<span class="tag${c.source === 'meta_lead' || c.campaign_key ? ' ok' : ''}">${c.source === 'meta_lead' ? 'Meta Lead Ads' : c.utm_source ? c.utm_source : SOURCES[c.source] || c.source}</span>`;
+const leadAds = c => c.source === 'meta_lead' || c.source === 'planilha';
+const origin = c => html`<span class="tag${leadAds(c) || c.campaign_key ? ' ok' : ''}">${leadAds(c) ? 'Meta Lead Ads' : c.utm_source ? c.utm_source : SOURCES[c.source] || c.source}</span>`;
 const ERR = { dados: 'Preencha o nome e confira o evento (letras, números e _).', nome: 'Já existe uma coluna com esse nome.', minimo: 'O quadro precisa de pelo menos 2 colunas.',
   ocupada: 'Mova os contatos dessa coluna antes de apagá-la.' };
 
@@ -74,6 +75,61 @@ ${ctx.q.get('erro') === 'codigo' ? notice('Código não encontrado ou já usado 
 </div>`);
 }
 
+// Apps Script da planilha do Lead Ads: manda só as linhas novas ou alteradas (hash por lead em PropertiesService), em lotes de 200.
+// ponytail: um hash de ~30 bytes por lead; o PropertiesService guarda 500 KB (uns 15 mil leads). Acima disso, limpar os antigos.
+const leadsSheetScript = url => `// Sinqfy: leva os leads desta planilha (Lead Ads da Meta) para o CRM e move o contato pela coluna status.
+// 1) Na Meta, ligue a integração do formulário instantâneo com o Google Sheets (cada lead vira uma linha).
+// 2) Nesta planilha, abra Extensões > Apps Script, apague o que houver lá e cole este código.
+// 3) Escolha a função instalar, clique em Executar e autorize. Depois disso ele roda sozinho a cada 5 minutos.
+// 4) Crie uma coluna status e escreva nela o nome da coluna do CRM (ex.: Qualificado, Ganhou).
+const SINQFY_URL = '${url}';
+const ABA = ''; // nome da aba com os leads; vazio = primeira aba
+const CAMPOS = /^(id|lead_id|created_time|ad_id|adset_id|campaign_id|campaign_name|full_name|nome|nome_completo|name|first_name|email|e_mail|phone_number|telefone|phone|whatsapp|is_organic|status)$/;
+
+function sinqfyEnviar() {
+  const plan = SpreadsheetApp.getActive();
+  const aba = ABA ? plan.getSheetByName(ABA) : plan.getSheets()[0];
+  if (!aba) throw new Error('Aba "' + ABA + '" não encontrada');
+  const dados = aba.getDataRange().getValues();
+  const cab = dados[0].map(h => String(h).trim().toLowerCase().replace(/[\\s-]+/g, '_'));
+  const props = PropertiesService.getScriptProperties(), vistos = props.getProperties();
+  let lote = [], novos = {};
+  const mandar = () => {
+    if (!lote.length) return true;
+    const res = UrlFetchApp.fetch(SINQFY_URL, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ rows: lote }), muteHttpExceptions: true });
+    if (res.getResponseCode() === 429) return false; // muitos leads de uma vez: o resto vai na próxima rodada
+    if (res.getResponseCode() !== 200) throw new Error('Sinqfy respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
+    // Sem espaço para guardar o controle: segue assim mesmo (o Sinqfy não duplica a linha reenviada).
+    try { props.setProperties(novos); } catch (e) { console.warn('Sinqfy: controle de linhas enviadas não foi salvo: ' + e.message); }
+    lote = []; novos = {};
+    return true;
+  };
+  const ID = /(^|_)id$/, resumo = v => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, v)).slice(0, 16);
+  for (let i = 1; i < dados.length; i++) {
+    const linha = {};
+    cab.forEach((h, j) => {
+      const v = dados[i][j];
+      if (!CAMPOS.test(h) || v === '') return;
+      if (ID.test(h) && typeof v === 'number' && !(Number.isSafeInteger(v) && v < 1e15)) return; // ID guardado como número grande já perdeu dígitos na planilha
+      linha[h] = v instanceof Date ? v.toISOString() : String(v);
+    });
+    const contato = linha.email || linha.phone_number || linha.telefone; // sem id: a chave leva só o hash do contato, nunca o texto
+    const chave = 'h:' + (linha.id || linha.lead_id || (contato ? resumo(contato) : 'linha' + (i + 1)));
+    if (!Object.keys(linha).length) continue;
+    const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(linha))).slice(0, 12);
+    if (vistos[chave] === hash) continue; // já enviada e sem mudança
+    lote.push(linha); novos[chave] = hash;
+    if (lote.length === 200 && !mandar()) return;
+  }
+  mandar();
+}
+
+function instalar() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sinqfyEnviar').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('sinqfyEnviar').timeBased().everyMinutes(5).create();
+  sinqfyEnviar();
+}`;
+
 export function stagesPage(ctx, cols, counts, err, urls) {
   const s = ctx.site, base = `/sites/${encodeURIComponent(s.id)}`;
   return layout(ctx, `Colunas do CRM · ${s.name}`, html`
@@ -93,8 +149,11 @@ ${cols.map(c => html`<form method="post" action="${base}/crm/stages" id="del-${c
 
 <section class="card"><h2>Entradas de lead</h2>
 <p><b>Formulários do site:</b> automático. O snippet manda e-mail, telefone e nome de qualquer formulário que tenha esses campos (só com consentimento, quando o site exige).</p>
-<p><b>Webhook de leads</b> (Elementor, RD Station, n8n, Make). JSON com <code>name</code>, <code>email</code>, <code>phone</code> e, se tiver, <code>rid</code> e <code>utm_*</code>:</p><pre class="code"><code>${urls.leads}</code></pre>
+<p><b>Webhook de leads</b> (Elementor, RD Station, n8n, Make). JSON com <code>name</code>, <code>email</code>, <code>phone</code> e, se tiver, <code>rid</code>, <code>utm_*</code>, <code>lead_id</code> e <code>stage</code> (nome da coluna):</p><pre class="code"><code>${urls.leads}</code></pre>
 <p><b>Lead Ads da Meta</b> (formulários instantâneos). No app da Meta, assine o campo <code>leadgen</code> da página com esta URL de retorno; o token de verificação é o mesmo trecho da URL depois de <code>/hooks/</code>:</p><pre class="code"><code>${urls.metaLeads}</code></pre>
+<p><b>Lead Ads pela planilha</b> (grátis, sem app da Meta). Com a integração do formulário com o Google Sheets ligada na Meta, cole este script na planilha (os 4 passos estão no topo dele). A cada 5 minutos ele manda os leads novos ou alterados, com campanha, conjunto, anúncio e <code>lead_id</code>.</p>
+<p>Na coluna <code>status</code> da planilha (ou no campo <code>stage</code> do webhook de leads, para quem usa outro CRM), escreva o nome de uma coluna do quadro; maiúscula, acento e espaço não importam. Ao mudar, o contato muda de coluna e a Meta recebe o evento dela. Nomes válidos: ${cols.map((c, i) => html`${i ? ', ' : ''}<code>${c.name}</code>`)}.</p>
+<pre class="code"><code>${leadsSheetScript(urls.leadsSheet)}</code></pre>
 <form method="post" action="${base}/crm/meta-leads" class="stack"><div class="fields">
 <label class="f">Token de acesso da página<span>Com a permissão leads_retrieval. Vazio mantém; "-" apaga.</span><input name="page_token" type="password" autocomplete="off" placeholder="${s.meta_page_token ? '•••••• (configurado)' : 'não configurado'}"></label>
 <label class="f">Chave secreta do app<span>Obrigatória: sem ela os avisos da Meta são recusados. Vazio mantém; "-" apaga.</span><input name="app_secret" type="password" autocomplete="off"></label>

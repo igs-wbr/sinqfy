@@ -160,3 +160,23 @@ test('sem domínio próprio: o caminho padrão chega ao fim, com o script do pai
   assert.ok(st.steps.final && st.done === 5 && !st.cookie, 'teste final sem cookie _rid quando não há domínio próprio');
   assert.ok((await req('/sites/simples/setup', { cookie: owner })).text.includes('Tudo certo'));
 });
+
+test('Está funcionando?: vermelho no site vazio, verde com visita, envio aceito e venda', async () => {
+  await req('/sites', { cookie: owner, form: { id: 'saude', name: 'Saúde', timezone: 'America/Sao_Paulo', currency: 'BRL' } });
+  const level = (page, title) => new RegExp(`data-level="([a-z]+)"><div class="row between"><b>${title}`).exec(page)?.[1];
+  let page = (await req('/sites/saude/saude', { cookie: owner })).text;
+  assert.ok(page.includes('<span class="t">Está funcionando?</span>'), 'título e item no menu');
+  assert.deepEqual(['Script no site', 'Domínio próprio', 'Meta', 'Vendas e leads', 'UTM nos anúncios'].map(t => level(page, t)), ['bad', 'off', 'bad', 'bad', 'off']);
+  assert.ok(page.includes('3 itens não estão funcionando') && page.includes('/sites/saude/setup') && !page.includes('Modo de teste da Meta'));
+
+  const W = await import('../src/sales/webhooks.js'), DB = await import('../src/db.js'), D = await import('../src/dispatch.js');
+  await req('/sites/saude/integrations', { cookie: owner, form: { action: 'capi', pixel: '555012', capi_token: 'TOKEN-SAUDE', test_code: 'TEST123' } });
+  assert.equal((await req('/sites/saude/integrations', { cookie: owner, form: { action: 'meta_test', back: 'saude' } })).location, '/sites/saude/saude', 'botão de teste volta para a tela');
+  await fetch(base + '/e', { method: 'POST', body: JSON.stringify({ s: 'saude', u: 'https://saude.com.br/', i: 'evt_saude001' }), headers: { 'user-agent': CHROME } });
+  await fetch(`${base}/hooks/${W.hookToken(DB.sites.get('saude'), 'generic')}/generic`, { method: 'POST', body: JSON.stringify({ order_id: 'H1', status: 'paid', amount: 10, email: 'c@d.ef' }) });
+  await D.dispatch();
+  page = (await req('/sites/saude/saude', { cookie: owner })).text;
+  assert.deepEqual(['Script no site', 'Meta', 'Vendas e leads', 'Modo de teste da Meta'].map(t => level(page, t)), ['ok', 'ok', 'ok', 'warn']);
+  assert.ok(page.includes('Último envio aceito pela Meta') && page.includes('1 pede atenção') && !page.includes('c@d.ef'), 'sem PII na tela');
+  assert.ok((await req('/sites/saude/setup', { cookie: owner })).text.includes('href="/sites/saude/saude"'), 'link no fim do assistente');
+});

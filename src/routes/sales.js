@@ -89,7 +89,8 @@ async function integrationsView(r, msg, err, extra = {}) {
 route('GET', '/sites/:id/integrations', { site: 'edit' }, r => integrationsView(r, Object.hasOwn(MSG, r.q.get('ok') || '') ? MSG[r.q.get('ok')] : null));
 route('POST', '/sites/:id/integrations', { site: 'edit' }, async r => {
   const f = await form(r.req), action = f.get('action'), site = r.site;
-  const done = () => redirect(r, f.get('back') === 'setup' ? sitePath(site, '/setup') : sitePath(site, `/integrations?ok=${action}#${Object.hasOwn(V.INTEG_SECTION, action) ? V.INTEG_SECTION[action] : ''}`));
+  const back = ['setup', 'saude'].includes(f.get('back')) ? '/' + f.get('back') : null; // volta ao assistente ou ao Está funcionando?
+  const done = () => redirect(r, back ? sitePath(site, back) : sitePath(site, `/integrations?ok=${action}#${Object.hasOwn(V.INTEG_SECTION, action) ? V.INTEG_SECTION[action] : ''}`));
   const account = async () => {
     const a = await db.get('SELECT * FROM ad_accounts WHERE id=? AND site=?', [Number(f.get('account')) || 0, site.id]);
     if (!a) throw new HttpError(404, 'Conta não encontrada.');
@@ -204,7 +205,7 @@ route('POST', '/sites/:id/integrations', { site: 'edit' }, async r => {
         await db.run('UPDATE sites SET meta_checked=NULL WHERE id=?', [site.id]);
         await loadSites();
         const m = `A Meta recusou: ${e.message}. Confira se o token é da Conversions API deste pixel.`;
-        return f.get('back') === 'setup' ? redirect(r, sitePath(site, '/setup?meta=erro')) : integrationsView(r, null, m);
+        return back ? redirect(r, sitePath(site, back + '?meta=erro')) : integrationsView(r, null, m);
       }
       await loadSites();
       return done();

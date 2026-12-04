@@ -1,5 +1,7 @@
 # Sinqfy em qualquer VPS com Docker (Oracle, Hetzner, DigitalOcean, Contabo, Hostinger, Magalu, AWS, a sua máquina...).
-# Uso: na pasta deploy/, `docker compose up -d --build` (variáveis em deploy/.env; veja docs/hospedagem.md).
+# Uso: na pasta deploy/, `docker compose pull && docker compose up -d` (variáveis em deploy/.env; veja docs/hospedagem.md).
+# O app vem pronto do GHCR (amd64 e arm64), na versão de SINQFY_VERSION (padrão latest). Para compilar a partir
+# deste código em vez de baixar: `docker compose build app && docker compose up -d`.
 #
 # Como o painel chega à internet: escolha UM jeito em COMPOSE_PROFILES no .env.
 #   cloudflare  túnel da Cloudflare: nenhuma porta aberta na VPS (precisa de TUNNEL_TOKEN)
@@ -17,6 +19,7 @@ services:
     healthcheck: { test: ["CMD", "pg_isready", "-U", "rastro"], interval: 10s, retries: 5 }
 
   app:
+    image: ghcr.io/igs-wbr/sinqfy:${SINQFY_VERSION:-latest}
     build: ..
     restart: unless-stopped
     depends_on: { postgres: { condition: service_healthy } }

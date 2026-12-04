@@ -19,7 +19,7 @@ export async function setupState(site, now = Date.now()) {
   const [first, cookie, sale, sent] = await Promise.all([
     db.get('SELECT ts, host FROM events WHERE site=? ORDER BY ts LIMIT 1', [site.id]),
     db.get('SELECT ts FROM events WHERE site=? AND rid IS NOT NULL ORDER BY ts DESC LIMIT 1', [site.id]),
-    db.get("SELECT ts, platform, message FROM webhook_log WHERE site=? AND ok=1 AND order_id<>'' AND platform NOT IN ('events','leads','meta-leads','whatsapp') ORDER BY id DESC LIMIT 1", [site.id]),
+    db.get("SELECT ts, platform, message FROM webhook_log WHERE site=? AND ok=1 AND order_id<>'' AND platform NOT IN ('events','leads','meta-leads','leads-sheet','whatsapp') ORDER BY id DESC LIMIT 1", [site.id]),
     db.get("SELECT COUNT(*) n, MAX(sent_at) last FROM deliveries WHERE site=? AND dest='meta' AND status='sent' AND sent_at>?", [site.id, now - 7 * DAY]),
   ]);
   const domain = site.edge_status === 'active';
@@ -68,4 +68,20 @@ route('POST', '/sites/:id/setup', { site: 'edit' }, async r => {
   if (action === 'domain_check') { await checkHost(site); return redirect(r, sitePath(site, '/setup')); }
   if (action === 'domain_remove') { await removeHost(site); return redirect(r, sitePath(site, '/setup')); }
   throw new HttpError(400, 'Ação inválida.');
+});
+
+// "Está funcionando?": checklist de 10 segundos, só com o que os dados mostram (a cor é decidida em views/setup.js, healthPage).
+route('GET', '/sites/:id/saude', { site: 'view' }, async r => {
+  const site = r.site, now = Date.now();
+  const [st, pv, lastSent, fails, hooks, account, utm] = await Promise.all([
+    setupState(site, now),
+    db.get("SELECT ts FROM events WHERE site=? AND name='pageview' ORDER BY date DESC, ts DESC LIMIT 1", [site.id]),
+    db.get("SELECT MAX(sent_at) ts FROM deliveries WHERE site=? AND dest='meta' AND status='sent'", [site.id]),
+    // Falhas da Meta nos últimos 7 dias: desistidas (failed) ou ainda tentando de novo (pending com erro).
+    db.all("SELECT name, created, response FROM deliveries WHERE site=? AND dest='meta' AND created>? AND (status='failed' OR (status='pending' AND attempts>0)) ORDER BY created DESC LIMIT 3", [site.id, now - 7 * DAY]),
+    db.all("SELECT DISTINCT ON (platform) platform, ts, ok, message FROM webhook_log WHERE site=? AND platform<>'whatsapp' ORDER BY platform, id DESC", [site.id]),
+    db.get('SELECT 1 x FROM ad_accounts WHERE site = ANY(?::text[]) LIMIT 1', [clientSites(site).map(s => s.id)]),
+    untaggedAds([site.id]),
+  ]);
+  send(r, 200, V.healthPage(await siteCtx(r, '/saude'), { st, now, pv, lastSent: lastSent?.ts, fails, hooks, account: !!account, utm }));
 });

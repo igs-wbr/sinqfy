@@ -8,7 +8,7 @@ O caminho padrão **não pede Cloudflare nem domínio `t.`**: o script vem do pr
 
 | Etapa | Obrigatória? | Tempo estimado |
 |---|---|---|
-| 1. Painel no ar (servidor) | Sim | 1 a 3 h (a parte mais técnica) |
+| 1. Painel no ar (servidor) | Sim | 15 a 30 min (criar a VPS e colar um comando) |
 | 2. Cadastrar o site | Sim | 5 min |
 | 3. Script no site | Sim | 10 a 20 min |
 | 4. Meta: pixel, UTM e gastos | Sim | 30 a 60 min |
@@ -20,12 +20,12 @@ Tempos estimados para quem nunca fez, sem contar a espera de aprovação de cont
 
 ## Antes de começar: o que você precisa ter
 
-- [ ] **Um domínio próprio** (ex.: `meusite.com.br`), com acesso ao lugar onde ele foi comprado (Registro.br, Hostinger, GoDaddy).
-- [ ] **Um servidor** (ex.: conta na Oracle Cloud, grátis, pede cartão só para verificar; outras opções em [onde hospedar](hospedagem.md)).
-- [ ] **Conta na Cloudflare** (grátis): só se for publicar o painel pelo túnel da Cloudflare ou quiser o domínio próprio `t.` depois. Sem ela, o painel sai com HTTPS pelo Caddy ([hospedagem](hospedagem.md#os-três-jeitos-de-publicar-o-painel)).
+- [ ] **Uma conta num provedor de VPS** (servidor na nuvem): Hetzner, Hostinger ou Oracle Cloud (tem plano grátis). Outras servem também: [onde hospedar](hospedagem.md).
 - [ ] **Business Manager da Meta** com um pixel (conjunto de dados) e a conta de anúncios.
 - [ ] **Acesso de administrador** à plataforma de venda (Hotmart, Kiwify, Eduzz, Shopify, WooCommerce ou Stripe).
 - [ ] Acesso para editar o site (WordPress, Elementor, Google Tag Manager ou o HTML).
+
+Não precisa de domínio nem de Cloudflare para começar: sem domínio, o painel ganha um endereço com HTTPS sozinho.
 
 ## Onde pegar cada coisa
 
@@ -51,9 +51,57 @@ A tabela que você vai consultar o tempo todo. Os nomes de menu das plataformas 
 
 ## Etapa 1: painel no ar
 
-O Sinqfy roda num servidor seu, ligado 24 horas. Siga o [guia da Oracle](deploy-oracle.md) (servidor grátis). Para publicar o painel, use o túnel do [guia da Cloudflare](guia-cloudflare.md) ou, sem Cloudflare, o Caddy ([hospedagem](hospedagem.md#os-três-jeitos-de-publicar-o-painel)).
+O Sinqfy roda num servidor seu (uma VPS), ligado 24 horas. Você cria a VPS e cola **um comando**; o instalador faz o resto: instala o Docker, baixa o Sinqfy, gera as senhas internas, liga o HTTPS e mostra o link do painel.
 
-**Deu certo quando:** você abre `https://app.seudominio.com.br` e entra com o e-mail e a senha que pôs no `.env`.
+### 1.1 Crie a VPS
+
+Escolha **Ubuntu 24.04**, com 1 GB de memória ou mais (2 GB é mais folgado). Os nomes dos menus mudam de vez em quando *(não conferido em cada provedor)*:
+
+| Provedor | Onde criar | Onde colar o comando sem usar terminal |
+|---|---|---|
+| **Hetzner** | Cloud → **Add Server** → Ubuntu 24.04 → tipo CX22 (ou CAX11, ARM) | Campo **Cloud config**, na mesma tela |
+| **Hostinger** | VPS → escolha o plano → sistema **Ubuntu 24.04** (sem painel extra) | Use o **Terminal do navegador** no painel da VPS (passo 1.2) |
+| **Oracle Cloud** (grátis) | Compute → Instances → **Create instance** → Ubuntu, forma Ampere (ARM). Detalhes: [guia da Oracle](deploy-oracle.md) | **Show advanced options** → Management → **Initialization script** → Paste |
+
+### 1.2 Cole o comando
+
+**Jeito A, no terminal** (o do navegador do provedor ou SSH). Cole e responda às duas perguntas (seu e-mail e se tem domínio; sem domínio, só aperte Enter):
+
+```sh
+curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash
+```
+
+**Jeito B, sem terminal** (campo Cloud config, User data ou Initialization script, na criação da VPS). Troque o e-mail e escolha uma senha de 12 caracteres ou mais:
+
+```sh
+#!/bin/bash
+export SINQFY_EMAIL=voce@seuemail.com.br
+export SINQFY_PASSWORD='escolha-12-caracteres-ou-mais'
+curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash
+```
+
+Tem domínio e quer o painel nele (ex.: `app.seudominio.com.br`)? Crie antes no DNS um registro **A** com esse nome apontando para o IP da VPS e acrescente `export SINQFY_DOMAIN=app.seudominio.com.br`. Túnel da Cloudflare ou proxy próprio são opções avançadas: [onde hospedar](hospedagem.md#os-três-jeitos-de-publicar-o-painel).
+
+### 1.3 Abra o link
+
+- **Jeito A:** no fim, o terminal mostra o link, o e-mail e a senha.
+- **Jeito B:** espere uns 10 minutos depois de criar a VPS. Sem domínio, o link é o IP da VPS com hífens no lugar dos pontos e `.sslip.io` no fim: IP `203.0.113.7` vira `https://203-0-113-7.sslip.io`.
+
+O link, o e-mail e a senha ficam guardados no servidor, em `~/sinqfy/CREDENCIAIS.txt` (no Jeito B, `/root/sinqfy/CREDENCIAIS.txt`). Para atualizar o Sinqfy depois, rode o mesmo comando do Jeito A: ele mantém as configurações e os dados.
+
+**Deu certo quando:** o link abre a tela de login com cadeado (HTTPS) e você entra com o e-mail e a senha.
+
+### Portas 80 e 443 (firewall do provedor)
+
+Se o link não abrir, o motivo mais comum é o firewall do **provedor** fechando as portas 80 e 443 (o HTTPS precisa delas). O instalador já libera no firewall do sistema (ufw), mas não consegue mexer no do provedor:
+
+| Provedor | O que fazer |
+|---|---|
+| **Hetzner** | Sem firewall criado, já está aberto. Se criou um: Firewalls → regra de entrada TCP 80 e 443 |
+| **Hostinger** | VPS → **Firewall**: se estiver ligado, adicione regras aceitando TCP 80 e 443 |
+| **Oracle** | Página da instância → Subnet → **Security Lists** → Default Security List → **Add Ingress Rules**: Source CIDR `0.0.0.0/0`, TCP, portas `80,443` ([detalhes](deploy-oracle.md)) |
+
+Com domínio próprio, confira também o registro A (pode levar algumas horas para valer). Depois de corrigir, espere um minuto e abra o link de novo: o certificado é pedido sozinho.
 
 ## Etapa 2: cadastrar o site
 
@@ -181,6 +229,7 @@ Opcional. Faça quando o básico estiver funcionando.
 
 | Sintoma | Causa provável | O que fazer |
 |---|---|---|
+| O link do painel não abre | Portas 80 e 443 fechadas no provedor ou DNS do domínio ainda sem valer | Veja [Portas 80 e 443](#portas-80-e-443-firewall-do-provedor). No servidor, `cd ~/sinqfy/deploy && sudo docker compose logs caddy` mostra o motivo |
 | Passo 2 (script) não fica verde | Script no lugar errado, cache do site ou teste no `localhost` | Confira o script no código-fonte da página (Ctrl+U, procure `s.js`), limpe o cache do WordPress e teste numa aba anônima |
 | Domínio fica em "Aguardando DNS" | CNAME com nome errado ou com proxy ligado | Nome é só `t`, destino exatamente o mostrado, nuvem **cinza**. Espere até algumas horas |
 | "Testar conexão" da Meta falha | Token de outro pixel ou expirado | Gere um token novo no mesmo pixel do ID informado |

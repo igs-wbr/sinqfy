@@ -1,6 +1,6 @@
 # Plano: setup simples para quem não é técnico
 
-Data: 2026-12-01. Atualizado em 2026-12-01: a fase 1 (itens 4, 6a e detector de UTM) saiu na versão 1.4.0; a versão hospedada foi descartada pelo dono (ver [Descartado](#descartado)). Esforços e tempos são **estimativas** do Engenheiro, não medições. Itens marcados *(não conferido)* dependem de fonte externa que não verifiquei.
+Data: 2026-12-01. Atualizado em 2026-12-01: a fase 1 (itens 4, 6a e detector de UTM) saiu na versão 1.4.0; a versão hospedada foi descartada pelo dono (ver [Descartado](#descartado)). Atualizado em 2026-12-03: a fase 2 (P1, P2 e P3, servidor em um comando) saiu na versão 1.6.0. Esforços e tempos são **estimativas** do Engenheiro, não medições. Itens marcados *(não conferido)* dependem de fonte externa que não verifiquei.
 
 ## a) Caminho atual (docs/guia-iniciante.md)
 
@@ -41,11 +41,23 @@ Total realista para leigo: **3 a 6 horas**, com alta chance de desistência no p
 
 **5. UTM em massa.** Exige `ads_management` (escrita), o que o ADR 0004 rejeitou por decisão do dono. Riscos: editar o anúncio pode mandá-lo de volta à revisão ou reiniciar a fase de aprendizado *(não conferido)*; erro afeta dinheiro real. Alternativa sem escrita: o painel **detecta anúncios sem UTM** pela Marketing API (já lida com `ads_read`) e mostra a lista com o texto para colar: 1 a 2 dias, risco baixo. Recomendo essa.
 
+## Fase 2: servidor em um comando (versão 1.6.0)
+
+Ataca o passo 1 (1 a 3 h), a maior trava. Meta: criar a VPS, colar um comando (ou o User data, sem SSH) e abrir o link.
+
+| # | Item | Situação |
+|---|---|---|
+| P1 | **Instalador sem perguntas**: `deploy/instalar.sh` aceita as respostas por variável (`SINQFY_EMAIL`, `SINQFY_PASSWORD`, `SINQFY_DOMAIN`, `SINQFY_MODE`, `SINQFY_TUNNEL_TOKEN`) e roda no cloud-init sem `/dev/tty`. Interativo pergunta só e-mail e domínio; túnel e proxy viram opção avançada. Abre 80/443 no `ufw`, grava `CREDENCIAIS.txt` (600) e testa o link de fora no fim | **Feito** (1.6.0) |
+| P2 | **Sem domínio**: detecta o IP público e usa `<ip-com-hífens>.sslip.io` com o Caddy (Let's Encrypt). Sem registro A, sem Cloudflare | **Feito** (1.6.0) |
+| P3 | **Imagem pronta**: `release.yml` publica `ghcr.io/igs-wbr/sinqfy` (amd64 e arm64) com `vX.Y.Z` e `latest`; o compose usa a imagem e mantém `build: ..` como alternativa; o instalador faz `pull` em vez de compilar | **Feito** (1.6.0) |
+
+Tempo do passo 1 depois da fase 2 (estimativa, não medido com leigo): 15 a 30 min, quase tudo criando a conta e a VPS no provedor. A trava que sobra é o firewall do provedor (Oracle Security List); o instalador avisa e o guia mostra onde abrir.
+
 ## c) Ordem recomendada (revisada em 01/12)
 
 1. **4 + 6a + detector de UTM (5 alternativo).** Feito: versão 1.4.0.
 2. **3, template GTM** (depois plugin WP): 2 a 4 dias.
-3. **6c, imagem de marketplace**: agora é o caminho para reduzir o passo do servidor, já que não haverá versão hospedada.
+3. **6c, imagem de marketplace**: em parte coberto pela fase 2 (1.6.0: comando único, User data e imagem pronta no GHCR). Imagem de marketplace de cada provedor fica para depois, se ainda fizer falta.
 4. **2, login com Facebook**: só ideia, sem início; reavaliar depois do 3.
 5. **5 com escrita**: não recomendo sem nova decisão do dono (contraria ADR 0004).
 
@@ -57,4 +69,4 @@ Total realista para leigo: **3 a 6 horas**, com alta chance de desistência no p
 Custo de servidor (estimativa, preços públicos *(não conferidos hoje)*): uma VPS 4 vCPU / 8 GB (Hetzner CX32 ~€7 a 8/mês) aguenta da ordem de 50 a 150 clientes pequenos; backup em R2/B2 ~US$1 a 3/mês; Cloudflare for SaaS: 100 hostnames grátis, depois ~US$0,10/hostname/mês. **≈ R$ 1 a 3 por cliente/mês** com 50+ clientes; o custo dominante é suporte, não máquina. Precisa medir carga real (eventos/dia) antes de prometer limite.
 Desde a 1.5.0 o auto-hospedado é MIT, sem checagem de licença ([ADR 0027](adr/0027-licenca-mit.md)).
 
-Sem versão hospedada, o servidor continua sendo o passo mais longo (1 a 3 h). Com a fase 1, o resto leva cerca de 1 a 2 h para um leigo (estimativa).
+Sem versão hospedada, o servidor era o passo mais longo (1 a 3 h); com a fase 2 (1.6.0) cai para 15 a 30 min (estimativa). Com a fase 1, o resto leva cerca de 1 a 2 h para um leigo (estimativa).

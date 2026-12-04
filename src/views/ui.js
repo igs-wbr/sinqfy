@@ -552,7 +552,7 @@ const brand = (href, label = 'Sinqfy') => html`<a class="brand" href="${href}">$
 const shareBar = ctx => html`<header class="sbar">${brand('?')}<strong>${ctx.site.name}</strong><span class="live">Relatório público · somente leitura</span></header>`;
 
 const NAV = [
-  { label: 'Visão', items: [['', 'Resumo', 'house'], ['/events', 'Eventos', 'activity', 'ao vivo']] },
+  { label: 'Visão', items: [['', 'Resumo', 'house'], ['/events', 'Eventos', 'activity', 'ao vivo'], ['/saude', 'Está funcionando?', 'check']] },
   { label: 'Vendas', items: [['/campaigns', 'Campanhas', 'megaphone'], ['/orders', 'Pedidos', 'list'], ['/checkout', 'Checkout Pix', 'qr-code', null, 'checkout'], ['/recovery', 'Recuperação', 'refresh-cw', null, 'recovery']] },
   { label: 'Tráfego', items: [['/traffic', 'Visão geral', 'chart-column'], ['/realtime', 'Tempo real', 'radio'], ['/funnels', 'Funis', 'funnel'], ['/journeys', 'Caminhos', 'route'], ['/behavior', 'Comportamento', 'click'], ['/attribution', 'Atribuição', 'target']] },
   { label: 'Relacionamento', items: [['/crm', 'CRM', 'square-kanban', null, 'crm'], ['/contacts', 'Contatos', 'users', null, 'crm'], ['/conversations', 'Conversas', 'message-circle', null, 'whatsapp'], ['/audiences', 'Públicos', 'target', null, 'audiences', true]] },

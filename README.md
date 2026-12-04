@@ -49,11 +49,19 @@ Com `LOGIN=off` no `.env`, o painel abre direto como o dono da instalação. Só
 
 ## Colocar no ar
 
+Numa VPS Ubuntu (Hetzner, Hostinger, Oracle ou outra), um comando instala ou atualiza tudo:
+
+```sh
+curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash
+```
+
+Ele pergunta o e-mail do admin e se há domínio. Sem domínio, o painel sai com HTTPS em `https://<ip-com-hífens>.sslip.io`. No fim, mostra o link e grava link, e-mail e senha em `~/sinqfy/CREDENCIAIS.txt`. Sem terminal, cole o mesmo comando no campo **User data** da VPS com `SINQFY_EMAIL` e `SINQFY_PASSWORD` definidas ([como](docs/guia-iniciante.md#etapa-1-painel-no-ar)). A imagem vem pronta do `ghcr.io/igs-wbr/sinqfy` (amd64 e arm64).
+
 Nunca configurou rastreamento? Comece pelo **[guia do iniciante](docs/guia-iniciante.md)**: ele leva do zero ao rastreamento funcionando e diz onde pegar cada token e ID.
 
 | Guia | Para quê |
 |---|---|
-| [Guia do iniciante](docs/guia-iniciante.md) | As 7 etapas, na ordem, com o sinal de que cada uma deu certo |
+| [Guia do iniciante](docs/guia-iniciante.md) | Da VPS ao rastreamento funcionando, na ordem, com o sinal de que cada etapa deu certo |
 | [Manual](docs/manual.md) | O que o sistema faz e para que serve cada tela |
 | [Onde hospedar](docs/hospedagem.md) | Qualquer VPS com Docker; Oracle, Cloudflare e Vercel são exemplos |
 | [Servidor na Oracle](docs/deploy-oracle.md) | Exemplo completo com a VPS grátis da Oracle, tela por tela |
