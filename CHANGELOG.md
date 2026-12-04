@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.7.0] - 2026-12-04
+
+### Novo
+- **Papel Comercial na Equipe.** Para o time de vendas: entra direto no CRM e só vê CRM, Contatos e Conversas dos sites liberados. Move cards (a coluna com evento avisa a Meta), cadastra lead e edita o valor do negócio; não vê vendas, campanhas, tráfego nem configurações, não muda as colunas e não exclui contato.
+
 ## [1.6.2] - 2026-12-04
 
 ### Mudou

@@ -13,7 +13,7 @@ Como o sistema se protege, o resultado da última auditoria e o que conferir de 
 | **Webhooks** | URL com token por site e plataforma; assinatura conferida quando a plataforma oferece (Hotmart, Shopify, WooCommerce, Stripe, WhatsApp, Lead Ads) |
 | **Borda (Worker)** | Repassa ao painel com `EDGE_SECRET`; cabeçalhos da borda vindos de fora são descartados; limite de 120 eventos por minuto por IP; o painel só aparece no `PANEL_HOST` |
 | **Servidor** | Nenhuma porta aberta além do SSH: tudo entra pelo túnel. O app roda como usuário sem privilégio no contêiner. O banco não é publicado na rede |
-| **Permissões** | Agências isoladas; papéis Dono, Gestor e Cliente; tokens da Meta nunca são exibidos |
+| **Permissões** | Agências isoladas; papéis Dono, Gestor, Cliente e Comercial (só CRM); tokens da Meta nunca são exibidos |
 | **Dependências** | Só `pg`. Dependabot ligado no GitHub |
 
 ## Auditoria de 16/11/2026

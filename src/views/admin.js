@@ -53,7 +53,7 @@ const siteChecks = (allSites, chosen, form) => allSites.length
 const roleSelect = (cur, form) => html`<select name="role" aria-label="Papel"${form ? html` form="${form}"` : ''}>${Object.entries(ROLES).map(([k, t]) => html`<option value="${k}"${k === cur ? raw(' selected') : ''}>${t}</option>`)}</select>`;
 
 export function teamPage(ctx, users, allSites, { link: inviteLink, err } = {}) {
-  return layout(ctx, 'Equipe', html`${pageHead('Agência · Equipe', raw('Quem vê <em>o quê</em>'), raw('<b>Dono</b>: tudo na agência, inclusive equipe e sites. <b>Gestor</b>: vê e configura os sites liberados (integrações, funis, link público). <b>Cliente</b>: só vê os sites liberados.'))}
+  return layout(ctx, 'Equipe', html`${pageHead('Agência · Equipe', raw('Quem vê <em>o quê</em>'), raw('<b>Dono</b>: tudo na agência, inclusive equipe e sites. <b>Gestor</b>: vê e configura os sites liberados (integrações, funis, link público). <b>Cliente</b>: só vê os sites liberados. <b>Comercial</b>: trabalha no CRM, nos contatos e nas conversas dos sites liberados (move cards, cadastra leads, edita valor), sem ver vendas, campanhas, tráfego nem configurações.'))}
 ${notice(err, true)}
 ${inviteLink ? notice(html`Link de acesso, válido por 7 dias. Envie para a pessoa:<pre><code>${inviteLink}</code></pre>`) : ''}
 <section class="card"><h2>Convidar pessoa</h2><form method="post" action="/team" class="stack" style="margin-top:14px;max-width:none">

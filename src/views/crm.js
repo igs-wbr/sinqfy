@@ -18,7 +18,7 @@ export function boardPage(ctx, cols, contacts, err) {
   for (const c of contacts) (by.get(c.stage_id) || by.get(cols[0].id)).push(c);
   return layout(ctx, `CRM · ${s.name}`, html`
 ${pageHead(`${s.name} · CRM`, raw('Do lead à <em>venda</em>'), `${num(contacts.length)} contatos. Arraste o card para mudar de coluna; colunas com evento avisam a Meta.`,
-    ctx.canEdit ? html`<a class="btn" href="${base}/crm/stages">${icon('settings', 16)} Colunas e entradas</a>` : '')}
+    ctx.canEdit && ctx.user.role !== 'sales' ? html`<a class="btn" href="${base}/crm/stages">${icon('settings', 16)} Colunas e entradas</a>` : '')}
 ${err === 'dados' ? notice('Informe pelo menos e-mail ou telefone válido.', true) : ''}
 ${ctx.canEdit ? html`<details class="newlead" style="margin-bottom:16px"><summary class="btn">${icon('plus', 16)}Novo lead</summary><div class="card"><form method="post" action="${base}/crm/new" class="stack" style="max-width:none">
 <div class="fields"><label class="f">Nome<input name="name" maxlength="120"></label><label class="f">E-mail<input name="email" type="email"></label>
@@ -68,8 +68,8 @@ ${ctx.canEdit ? html`<section class="card"><h2>Negócio</h2><form method="post" 
 <form method="post" action="${base}/contacts/${c.id}" class="row" style="margin-top:14px"><input type="hidden" name="action" value="value"><label class="f">Valor do negócio (${s.currency})<input name="value" value="${c.value || ''}" inputmode="decimal"></label><button>Salvar valor</button></form>
 <form method="post" action="${base}/contacts/${c.id}" class="row" style="margin-top:14px"><input type="hidden" name="action" value="code"><label class="f">Código do WhatsApp<span>O código entre colchetes na primeira mensagem, ex.: R7K2Q. Liga o contato ao clique no anúncio.</span><input name="code" maxlength="9" autocomplete="off"></label><button>Ligar código</button></form>
 ${ctx.q.get('erro') === 'codigo' ? notice('Código não encontrado ou já usado em outro contato.', true) : ''}</section>
-<section class="card"><h2>Excluir dados (LGPD)</h2><p class="muted">Apaga o contato e o histórico dele, a pedido do titular. Não dá para desfazer.</p>
-<form method="post" action="${base}/contacts/${c.id}" class="row"><input type="hidden" name="action" value="erase"><label class="f">Confirmação<span>Digite EXCLUIR</span><input name="confirm" required autocomplete="off"></label><button class="danger">Excluir dados</button></form></section>` : ''}
+${ctx.user.role === 'sales' ? '' : html`<section class="card"><h2>Excluir dados (LGPD)</h2><p class="muted">Apaga o contato e o histórico dele, a pedido do titular. Não dá para desfazer.</p>
+<form method="post" action="${base}/contacts/${c.id}" class="row"><input type="hidden" name="action" value="erase"><label class="f">Confirmação<span>Digite EXCLUIR</span><input name="confirm" required autocomplete="off"></label><button class="danger">Excluir dados</button></form></section>`}` : ''}
 </div>
 <section class="card"><h2>Linha do tempo</h2>${timeline.length ? html`<ul class="feed timeline" style="margin-top:8px">${timeline.map(t => html`<li><time>${when(ctx, t.ts)}</time><div>${t.text}<small>${t.kind === 'site' ? 'no site' : 'CRM'}</small></div></li>`)}</ul>` : html`<p class="empty">Sem histórico ainda. Visitas e mudanças de coluna aparecem aqui.</p>`}</section>
 </div>`);

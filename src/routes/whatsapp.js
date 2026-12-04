@@ -111,7 +111,7 @@ route('POST', '/hooks/:token/whatsapp', { auth: false }, async r => {
 });
 
 // ---------- conversas ----------
-route('GET', '/sites/:id/conversations', { site: 'view', module: 'whatsapp' }, async r => {
+route('GET', '/sites/:id/conversations', { site: 'view', module: 'whatsapp', sales: true }, async r => {
   if (!piiReady()) throw new HttpError(503, 'Conversas precisam da chave DATA_KEY configurada no servidor.');
   const [cols, rows] = await Promise.all([stages(r.site.id), db.all('SELECT * FROM contacts WHERE site=? AND last_msg IS NOT NULL ORDER BY last_msg DESC LIMIT 200', [r.site.id])]);
   const last = new Map((await db.all(`SELECT DISTINCT ON (contact_id) contact_id, text_enc, dir FROM messages WHERE site=? AND contact_id = ANY(?::bigint[]) ORDER BY contact_id, ts DESC`,
@@ -119,7 +119,7 @@ route('GET', '/sites/:id/conversations', { site: 'view', module: 'whatsapp' }, a
   await db.run('INSERT INTO audit_log(site, ts, actor, action) VALUES (?,?,?,?)', [r.site.id, Date.now(), r.user.email, 'lista de conversas aberta']);
   send(r, 200, V.conversationsPage(await siteCtx(r, '/conversations'), cols, rows.map(reveal), last));
 });
-route('GET', '/sites/:id/conversations/:cid', { site: 'view', module: 'whatsapp' }, async r => {
+route('GET', '/sites/:id/conversations/:cid', { site: 'view', module: 'whatsapp', sales: true }, async r => {
   if (!piiReady()) throw new HttpError(503, 'Conversas precisam da chave DATA_KEY configurada no servidor.');
   const c = await db.get('SELECT * FROM contacts WHERE id=? AND site=?', [Number(r.params.cid) || 0, r.site.id]);
   if (!c) throw new HttpError(404, 'Conversa não encontrada.');
@@ -128,7 +128,7 @@ route('GET', '/sites/:id/conversations/:cid', { site: 'view', module: 'whatsapp'
   await db.run('INSERT INTO audit_log(site, ts, actor, action) VALUES (?,?,?,?)', [r.site.id, Date.now(), r.user.email, `conversa do contato ${c.id} aberta`]);
   send(r, 200, V.threadPage(await siteCtx(r, '/conversations'), reveal(c), cols, msgs.map(m => ({ ...m, text: open(m.text_enc) })), click));
 });
-route('POST', '/sites/:id/conversations/:cid', { site: 'edit', module: 'whatsapp' }, async r => {
+route('POST', '/sites/:id/conversations/:cid', { site: 'edit', module: 'whatsapp', sales: true }, async r => {
   const f = await form(r.req), c = await db.get('SELECT * FROM contacts WHERE id=? AND site=?', [Number(r.params.cid) || 0, r.site.id]);
   if (!c) throw new HttpError(404, 'Conversa não encontrada.');
   if (f.get('action') === 'accept' && c.suggest_stage) await moveContact(r.site, c, c.suggest_stage, { by: `sugestão aceita por ${r.user.email}` });

@@ -111,6 +111,7 @@ Em **Configurações → Recursos**. Desligado, o item some do menu e as tarefas
 | **Dono** | Tudo na agência: sites, equipe, integrações, exclusão |
 | **Gestor** | Ver e configurar os sites liberados para ele |
 | **Cliente** | Só ver os sites liberados, sem mudar nada |
+| **Comercial** | Trabalhar no CRM, nos Contatos e nas Conversas dos sites liberados: mover cards (a coluna com evento avisa a Meta), cadastrar lead e editar o valor. Não vê vendas, campanhas, tráfego nem configurações, e não exclui contato |
 
 Para mostrar números a quem não tem login, use o **link público** (Configurações): só a visão de tráfego, somente leitura. Vendas nunca ficam públicas.
 

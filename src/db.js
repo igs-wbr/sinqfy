@@ -238,6 +238,8 @@ async function migrate() {
     ALTER TABLE sites ADD COLUMN IF NOT EXISTS conv_goal TEXT NOT NULL DEFAULT '';
     -- Parâmetros de URL do criativo (creative.url_tags), para apontar anúncio sem UTM. NULL = ainda não lido; '' = sem parâmetros.
     ALTER TABLE ad_entities ADD COLUMN IF NOT EXISTS url_tags TEXT;
+    -- Papel Comercial (só CRM, Contatos e Conversas): amplia a lista de papéis aceitos.
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check, ADD CONSTRAINT users_role_check CHECK(role IN ('admin','editor','viewer','sales'));
   `);
   for (const { id } of await db.all('SELECT id FROM sites WHERE webhook_token IS NULL')) await db.run('UPDATE sites SET webhook_token=? WHERE id=?', [newToken(), id]);
 
