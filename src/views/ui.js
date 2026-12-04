@@ -270,6 +270,7 @@ table.txt th,table.txt td{text-align:left}table.txt .num{text-align:right}table.
 .msg.out{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--primary);border-color:var(--primary);color:#fff}
 .msg time{display:block;margin-top:2px;text-align:right;font:400 11px var(--mono);color:var(--muted)}.msg.out time{color:rgba(255,255,255,.85)}
 .steps{margin:10px 0 12px;padding-left:20px;display:grid;gap:6px;color:var(--ink2)}textarea{font:500 13px/1.5 var(--mono)}
+.answers{display:grid;gap:4px 0;margin:12px 0 0}.answers dt{color:var(--muted);font-size:13px;margin-top:10px}.answers dt:first-child{margin-top:0}.answers dd{margin:0;font-weight:500}
 .tag.new{color:var(--link);background:var(--info-bg);border-color:transparent;font-weight:600}.tag.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.tag.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}.tag.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
 details.dl{display:inline-block}details.dl>summary{list-style:none;cursor:pointer}details.dl>summary::-webkit-details-marker{display:none}details.dl[open]>div{margin-top:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);font-size:12px;max-width:360px;white-space:normal}
 .tag{display:inline-block;font:400 12px/1 var(--mono);padding:4px 6px;margin:2px 4px 2px 0;border:1px solid var(--line);border-radius:6px;background:var(--surface2);color:var(--ink2)}
@@ -543,12 +544,13 @@ function net(){h.classList.toggle('offline',!navigator.onLine)}net();addEventLis
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})})()`;
 
 // ---------- layout ----------
+// email_off: a Ofuscação de e-mail da Cloudflare (se ligada na zona) troca e-mails por "[email protected]" e o script que desfaz não roda (CSP com nonce).
 export function layout(ctx, title, body, { bare = false, refresh = 0 } = {}) {
   const shell = bare ? html`<main>${body}</main>` : ctx.share ? html`${shareBar(ctx)}<main>${body}</main>` : html`<a class="skip" href="#main">Pular para o conteúdo</a>${sidebar(ctx)}${profile(ctx)}<div class="page"><main id="main" tabindex="-1">${body}</main></div>`;
   return html`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="referrer" content="same-origin"><meta name="theme-color" content="#F4F4F5"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sinqfy"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="format-detection" content="telephone=no"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><script nonce="${ctx.nonce}">${raw(HEAD_JS)}</script>${refresh ? html`<meta http-equiv="refresh" content="${refresh}">` : ''}<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin><title>${title} · Sinqfy</title><style>${raw(CSS)}</style></head>
-<body${bare ? raw(' class="bare"') : ''}>${shell}${bare || ctx.share ? '' : html`<script type="speculationrules" nonce="${ctx.nonce}">${raw(SPECULATION)}</script>`}<script nonce="${ctx.nonce}">${raw(TIP_JS)};${raw(UI_JS)};${raw(FX_JS)};${raw(MOBILE_JS)}</script></body></html>`;
+<body${bare ? raw(' class="bare"') : ''}><!--email_off-->${shell}<!--/email_off-->${bare || ctx.share ? '' : html`<script type="speculationrules" nonce="${ctx.nonce}">${raw(SPECULATION)}</script>`}<script nonce="${ctx.nonce}">${raw(TIP_JS)};${raw(UI_JS)};${raw(FX_JS)};${raw(MOBILE_JS)}</script></body></html>`;
 }
 
 const RASTRO = raw('<svg class="ic rastro" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true"><path d="M4 26L20 16L30 22L50 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="55" cy="6" r="4" fill="currentColor"/></svg>');

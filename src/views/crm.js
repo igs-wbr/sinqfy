@@ -60,16 +60,20 @@ ${ctx.q.get('ok') === 'excluido' ? notice('Contato excluído, com o histórico. 
     : html`<p class="empty">${q ? 'Nenhum contato encontrado.' : 'Nenhum contato ainda. Os leads chegam pelos formulários do site, pelo webhook de leads e pelo Lead Ads da Meta.'}</p>`}</section>`);
 }
 
+// A Meta grava pergunta e opção com _ no lugar do espaço ("qual_é_o_seu_perfil?", "engenheiro(a)_/_arquiteto(a)").
+const pretty = (t, cap = true) => { const s = String(t).replace(/_+/g, ' ').replace(/\s+/g, ' ').trim(); return cap ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+
 export function contactPage(ctx, c, cols, logs, events) {
   const s = ctx.site, base = `/sites/${encodeURIComponent(s.id)}`, stage = cols.find(o => o.id === c.stage_id);
   const timeline = [...logs.map(l => ({ ts: l.ts, text: l.text, kind: 'crm' })), ...events.map(e => ({ ts: e.ts, text: `${e.name === 'pageview' ? 'Visitou' : e.name} ${e.path}${e.utm_campaign ? ` · ${e.utm_campaign}` : ''}`, kind: 'site' }))].sort((a, b) => b.ts - a.ts);
   return layout(ctx, `${c.name || 'Contato'} · ${s.name}`, html`
-${pageHead(`${s.name} · Contato`, c.name || `Contato ${c.id}`, html`${c.attended == null ? html`<span class="tag new">Novo</span> ` : ''}${origin(c)} · desde ${when(ctx, c.created)}`, html`${normPhone(c.phone) ? html`<a class="btn" href="https://wa.me/${normPhone(c.phone)}" target="_blank" rel="noopener">${icon('message-circle', 16)}Conversar no WhatsApp</a>` : ''}<a class="btn" href="${base}/crm">${icon('arrow-left', 16)}Voltar ao quadro</a>`)}
+${pageHead(`${s.name} · Contato`, c.name || `Contato ${c.id}`, html`${c.attended == null ? html`<span class="tag new">Novo</span> ` : ''}${origin(c)} · desde ${when(ctx, c.created)}`, html`${c.email ? html`<a class="btn" href="mailto:${c.email}">${icon('mail', 16)}Enviar e-mail</a>` : ''}${normPhone(c.phone) ? html`<a class="btn" href="https://wa.me/${normPhone(c.phone)}" target="_blank" rel="noopener">${icon('message-circle', 16)}Conversar no WhatsApp</a>` : ''}<a class="btn" href="${base}/crm">${icon('arrow-left', 16)}Voltar ao quadro</a>`)}
 <div class="record">
 <div class="stack">
 <section class="card"><h2>Dados</h2><dl class="kv"><dt>Coluna</dt><dd>${stage ? html`<span class="badge">${stage.name}</span>` : '-'}</dd><dt>Valor</dt><dd>${c.value > 0 ? html`<b>${money(c.value, s.currency)}</b>` : '-'}</dd>
 <dt>E-mail</dt><dd>${c.email || '-'}</dd><dt>Telefone</dt><dd>${c.phone || '-'}</dd>
 <dt>Campanha</dt><dd>${c.utm_campaign || '-'}</dd><dt>Clique ligado</dt><dd>${c.rid ? 'sim (cookie do site)' : c.lead_id ? `Lead Ads (${c.lead_id})` : 'não'}</dd></dl></section>
+${c.answers?.length ? html`<section class="card"><h2>Respostas do formulário</h2><dl class="answers">${c.answers.map(([q, a]) => html`<dt>${pretty(q)}</dt><dd>${pretty(a, false)}</dd>`)}</dl></section>` : ''}
 ${ctx.canEdit ? html`<section class="card"><h2>Negócio</h2>${c.attended == null ? html`<form method="post" action="${base}/contacts/${c.id}" class="row" style="margin-top:10px"><input type="hidden" name="action" value="attend"><button>${icon('check', 16)}Marcar como atendido</button><span class="muted" style="font-size:13px">Ou mova o card: a etiqueta Novo sai sozinha.</span></form>` : ''}<form method="post" action="${base}/crm/move" class="row" style="margin-top:14px"><input type="hidden" name="contact" value="${c.id}"><input type="hidden" name="back" value="contact">
 <label class="f">Coluna<select name="stage">${cols.map(o => html`<option value="${o.id}"${o.id === c.stage_id ? raw(' selected') : ''}>${o.name}${o.event_name ? ` (envia ${o.event_name})` : ''}</option>`)}</select></label>
 <label class="f">Valor do negócio (${s.currency})<input name="value" value="${c.value || ''}" inputmode="decimal" placeholder="1.500,00"></label><button class="primary">Salvar</button></form>
@@ -90,9 +94,9 @@ const leadsSheetScript = url => `// Sinqfy: leva os leads desta planilha (Lead A
 // 2) Nesta planilha, abra Extensões > Apps Script, apague o que houver lá e cole este código.
 // 3) Escolha a função instalar, clique em Executar e autorize. Depois disso ele roda sozinho a cada 5 minutos.
 // 4) Na coluna lead_status (a Meta já cria) ou numa coluna status, escreva o nome da coluna do CRM (ex.: Qualificado, Ganhou).
+// As respostas das perguntas do formulário aparecem na ficha do contato.
 const SINQFY_URL = '${url}';
 const ABA = ''; // nome da aba com os leads; vazio = primeira aba
-const CAMPOS = /^(id|lead_id|created_time|ad_id|adset_id|campaign_id|campaign_name|full_name|nome|nome_completo|name|first_name|email|e_mail|phone_number|telefone|phone|whatsapp|is_organic|status|lead_status)$/;
 
 function sinqfyEnviar() {
   const plan = SpreadsheetApp.getActive();
@@ -117,7 +121,7 @@ function sinqfyEnviar() {
     const linha = {};
     cab.forEach((h, j) => {
       const v = dados[i][j];
-      if (!CAMPOS.test(h) || v === '') return;
+      if (!h || v === '') return;
       if (ID.test(h) && typeof v === 'number' && !(Number.isSafeInteger(v) && v < 1e15)) return; // ID guardado como número grande já perdeu dígitos na planilha
       linha[h] = v instanceof Date ? v.toISOString() : String(v);
     });

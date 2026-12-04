@@ -4,6 +4,15 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.7.3] - 2026-12-04
+
+### Novo
+- Ficha do contato: **Respostas do formulário** do Lead Ads que chegam pela planilha (pergunta e resposta legíveis, guardadas só cifradas). Para receber, cole de novo o script da tela Colunas e entradas na planilha; ele reenvia as linhas uma vez e preenche as respostas dos leads que já estavam no CRM, sem repetir o `Lead` para a Meta.
+- Ficha do contato com e-mail: botão **Enviar e-mail**.
+
+### Corrigido
+- E-mail aparecia como `[email protected]` no painel publicado pela Cloudflare com a Ofuscação de e-mail ligada (o script dela não roda por causa da CSP). As páginas do painel agora ficam fora dessa troca.
+
 ## [1.7.2] - 2026-12-04
 
 ### Novo

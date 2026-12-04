@@ -356,3 +356,19 @@ test('lead novo: etiqueta Novo no card até alguém do time atender; cadastro à
   await req('/sites/crm/crm/new', { cookie: admin, form: { name: 'À mão', email: 'a-mao@exemplo.com' } });
   assert.ok((await contact('a-mao@exemplo.com')).attended > 0, 'cadastro à mão já atendido');
 });
+
+test('ficha: respostas do formulário da planilha (cifradas), botão de e-mail e e-mail fora da ofuscação da Cloudflare', async () => {
+  const row = { id: 'l:1300000000000077', created_time: new Date().toISOString(), form_name: 'Form', ad_name: 'AD 01', platform: 'fb', nome_completo: 'Rita Reurb', email: 'rita.reurb@x.com',
+    'qual_é_o_seu_perfil_profissional?': 'engenheiro(a)_/_arquiteto(a)', 'quantos_núcleos_você_atende?': 'mais_de_10' };
+  await db.run("DELETE FROM webhook_log WHERE site='crm' AND platform='leads-sheet'"); // o teste anterior esgota os 10 lotes do minuto
+  assert.equal((await hook('leads-sheet', { rows: [row] })).status, 200);
+  const c = await contact('rita.reurb@x.com');
+  assert.ok(c.answers_enc && !c.answers_enc.includes('engenheiro'), 'respostas só cifradas');
+  assert.deepEqual(JSON.parse(P.open(c.answers_enc)), [['qual_é_o_seu_perfil_profissional?', 'engenheiro(a)_/_arquiteto(a)'], ['quantos_núcleos_você_atende?', 'mais_de_10']], 'colunas da Meta ficam de fora');
+  const page = (await req(`/sites/crm/contacts/${c.id}`, { cookie: admin })).text;
+  assert.match(page, /<dt>Qual é o seu perfil profissional\?<\/dt><dd>engenheiro\(a\) \/ arquiteto\(a\)<\/dd>/);
+  assert.match(page, /<dt>Quantos núcleos você atende\?<\/dt><dd>mais de 10<\/dd>/);
+  assert.match(page, /href="mailto:rita\.reurb@x\.com"/);
+  assert.match(page, /<body[^>]*><!--email_off-->[\s\S]*mailto:rita[\s\S]*<!--\/email_off-->/);
+  assert.equal((await db.get('SELECT COUNT(*) n FROM crm_log WHERE contact_id=? AND text LIKE ?', [c.id, '%engenheiro%'])).n, 0, 'resposta não vai para o histórico');
+});

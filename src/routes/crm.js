@@ -71,6 +71,7 @@ route('GET', '/sites/:id/contacts', { site: 'view', module: 'crm', sales: true }
 route('GET', '/sites/:id/contacts/:cid', { site: 'view', sales: true }, async r => {
   need();
   const c = reveal(await contactOf(r, r.params.cid));
+  c.answers = c.answers_enc ? JSON.parse(open(c.answers_enc) || '[]') : [];
   await db.run('INSERT INTO audit_log(site, ts, actor, action) VALUES (?,?,?,?)', [r.site.id, Date.now(), r.user.email, `ficha do contato ${c.id} aberta`]);
   const [cols, logs, events] = await Promise.all([stages(r.site.id),
     db.all('SELECT ts, text FROM crm_log WHERE contact_id=? AND site=? ORDER BY ts DESC LIMIT 100', [c.id, r.site.id]),
@@ -207,6 +208,10 @@ route('POST', '/hooks/:token/leads', { auth: false }, async r => {
 // Apps Script de CRM > Colunas e entradas manda as linhas novas ou alteradas: { rows: [{ id, campaign_id, ..., status }] }, até 200.
 // `status` com o nome de uma coluna move o contato. Reenviar a mesma linha não duplica contato nem evento.
 const keyOf = k => String(k).trim().toLowerCase().replace(/[\s-]+/g, '_');
+// Colunas da Meta que não são pergunta do formulário; o resto vira resposta na ficha do contato.
+const SHEET_FIELDS = new Set(['id', 'lead_id', 'created_time', 'ad_id', 'ad_name', 'adset_id', 'adset_name', 'campaign_id', 'campaign_name', 'form_id', 'form_name', 'is_organic', 'platform',
+  'full_name', 'nome_completo', 'nome', 'name', 'first_name', 'last_name', 'email', 'e_mail', 'phone_number', 'telefone', 'phone', 'whatsapp', 'status', 'lead_status', 'inbox_url']);
+const answersOf = v => Object.entries(v).filter(([k, x]) => x && !SHEET_FIELDS.has(k)).slice(0, 40).map(([k, x]) => [k.slice(0, 160), x.slice(0, 500)]);
 // created_time da Meta. Sem a coluna, vale agora; data ilegível conta como antiga (melhor não mandar Lead do que mandar com a data errada).
 const leadTime = (v, now) => { if (!v) return now; const t = Date.parse(v); return Number.isFinite(t) ? Math.min(t, now) : 0; };
 route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
@@ -228,6 +233,8 @@ route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
       campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true, leadTime(pick('created_time'), now));
     if (!lead) continue;
     out[lead.created ? 'created' : 'updated']++;
+    const answers = answersOf(v); // dado pessoal: só cifrado, nunca em log
+    if (answers.length) await db.run('UPDATE contacts SET answers_enc=? WHERE id=?', [seal(JSON.stringify(answers)), lead.contact.id]);
     const status = pick('status', 'lead_status'), st = await toStage(site, cols, lead.contact, status, 'planilha', now);
     if (st === 'moved') out.moved++;
     else if (st === 'unknown' && out.unknown_status.length < 20 && !out.unknown_status.includes(status.slice(0, 40))) out.unknown_status.push(status.slice(0, 40));
