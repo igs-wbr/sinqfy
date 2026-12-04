@@ -8,7 +8,11 @@ export const DEFAULT_STAGES = [
   ['Novo', null, 'open'], ['Em conversa', null, 'open'], ['Qualificado', 'QualifiedLead', 'open'],
   ['Proposta', null, 'open'], ['Ganhou', 'Purchase', 'won'], ['Perdeu', null, 'lost'],
 ];
-export const SOURCES = { site: 'Formulário do site', webhook: 'Webhook de leads', meta_lead: 'Lead Ads da Meta', manual: 'Cadastro manual', venda: 'Compra', whatsapp: 'WhatsApp', checkout: 'Pedido pendente' };
+export const SOURCES = { site: 'Formulário do site', webhook: 'Webhook de leads', meta_lead: 'Lead Ads da Meta', manual: 'Cadastro manual', venda: 'Compra', whatsapp: 'WhatsApp', checkout: 'Pedido pendente', planilha: 'Planilha do Lead Ads' };
+
+// Nome de coluna sem maiúscula, acento nem espaço: o status escrito à mão na planilha ou mandado por outro CRM.
+const fold = v => String(v ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, '');
+export const stageByName = (cols, name) => { const k = fold(name); return k ? cols.find(c => fold(c.name) === k) : undefined; };
 
 export async function stages(site) {
   let rows = await db.all('SELECT * FROM stages WHERE site=? ORDER BY position, id', [site]);
@@ -85,12 +89,13 @@ export function metaCrmEvent(site, c, stage, now = Date.now()) {
   const em = metaEmail(open(c.email_enc)), ph = metaPhone(open(c.phone_enc));
   if (em) user_data.em = [em];
   if (ph) user_data.ph = [ph];
-  if (c.lead_id) user_data.lead_id = Number(c.lead_id) || c.lead_id;
+  // A Meta pede número; acima de 2^53 (17 dígitos) o Number perderia dígitos, então vai como texto.
+  if (c.lead_id) user_data.lead_id = Number.isSafeInteger(Number(c.lead_id)) ? Number(c.lead_id) : String(c.lead_id);
   if (c.fbc) user_data.fbc = c.fbc;
   if (c.fbp) user_data.fbp = c.fbp;
   if (c.rid) user_data.external_id = [sha(c.rid)];
   if (!Object.keys(user_data).length) return null;
-  const custom_data = { event_source: 'crm', lead_event_source: 'Rastro' };
+  const custom_data = { event_source: 'crm', lead_event_source: 'Sinqfy' };
   if (c.value > 0) Object.assign(custom_data, { value: c.value, currency: site.currency });
   return { event_name: stage.event_name, event_time: Math.floor(now / 1000), event_id: `crm-${c.id}-${stage.id}`, action_source: 'system_generated', user_data, custom_data };
 }
