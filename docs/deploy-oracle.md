@@ -174,11 +174,12 @@ No `nano`: as setas andam, **Ctrl+O** e **Enter** salvam, **Ctrl+X** sai.
 ## Parte 8: ligar
 
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker compose logs -f app
 ```
 
-A primeira vez demora alguns minutos. Espere aparecer **"Sinqfy rodando"** e saia do log com **Ctrl+C** (o sistema continua rodando).
+O `pull` baixa a imagem pronta do painel (`ghcr.io/igs-wbr/sinqfy`, na versão de `SINQFY_VERSION`). Se preferir compilar a partir do código, troque as duas primeiras linhas por `docker compose up -d --build`. A primeira vez demora alguns minutos. Espere aparecer **"Sinqfy rodando"** e saia do log com **Ctrl+C** (o sistema continua rodando).
 
 **Deu certo quando:** `https://app.seudominio.com.br` abre a tela de login e você entra com o `ADMIN_EMAIL` e a `ADMIN_PASSWORD`.
 
@@ -220,8 +221,10 @@ O banco é copiado todo dia, cifrado, para o R2 da Cloudflare (grátis até 10 G
 ## Atualizar para a versão nova
 
 ```bash
-cd ~/sinqfy && git pull && cd deploy && docker compose up -d --build app
+cd ~/sinqfy && git pull && cd deploy && docker compose pull app && docker compose up -d app
 ```
+
+Com `SINQFY_VERSION` fixa no `.env`, troque antes pela versão nova. Para compilar em vez de baixar: `docker compose up -d --build app`.
 
 Os dados ficam; só o painel é trocado. Mudanças no banco são aplicadas sozinhas na subida.
 

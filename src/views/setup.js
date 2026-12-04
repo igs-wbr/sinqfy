@@ -104,7 +104,7 @@ ${s.edge_status !== 'active' ? html`<p>No painel do seu domínio (Registro.br, H
 // "Está funcionando?": cada item tem uma cor decidida só pelos dados (routes/setup.js) e o caminho para corrigir.
 const LEVEL = { ok: ['ok', 'Funcionando'], warn: ['warn', 'Atenção'], bad: ['bad', 'Não está funcionando'], off: ['', 'Opcional'] };
 const ago = (now, ts) => { const m = Math.max(0, Math.round((now - ts) / 6e4)); return m < 1 ? 'agora há pouco' : m < 60 ? `há ${m} min` : m < 2880 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias`; };
-const HOOK_NAME = { ...PLATFORMS, leads: 'Leads (formulário)', 'meta-leads': 'Leads da Meta' };
+const HOOK_NAME = { ...PLATFORMS, leads: 'Leads (formulário)', 'meta-leads': 'Leads da Meta', 'leads-sheet': 'Leads da planilha' };
 
 export function healthPage(ctx, d) {
   const s = ctx.site, base = `/sites/${encodeURIComponent(s.id)}`, { now, st } = d, H = 864e5;

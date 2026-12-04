@@ -40,13 +40,15 @@ export async function findContact(site, { emailHash, phoneHash, leadId }) {
  * Cria ou completa um contato. Casa por e-mail, telefone ou lead_id da Meta; campos vazios são preenchidos,
  * os que já existem não são trocados (o primeiro clique e a primeira origem ficam). Retorna { contact, created }.
  */
+// lead_id do titular apagado: em hash, com prefixo para não se confundir com o índice de e-mail e telefone.
+const erasedLead = id => 'lid:' + sha(id);
 export async function upsertContact(site, d, now = Date.now()) {
   if (!piiReady()) return { contact: null, created: false };
   const email = normEmail(d.email), phone = normPhone(d.phone), name = String(d.name || '').trim().slice(0, 120) || null;
   const emailHash = hashEmail(email), phoneHash = hashPhone(phone), leadId = d.lead_id ? String(d.lead_id).slice(0, 40) : null;
   if (!emailHash && !phoneHash && !leadId) return { contact: null, created: false };
   // Titular que pediu exclusão não volta a ser cadastrado (nem por compra, formulário ou Lead Ads).
-  if (await db.get('SELECT 1 FROM erased WHERE site=? AND bidx IN (?, ?)', [site.id, emailHash || '-', phoneHash || '-'])) return { contact: null, created: false };
+  if (await db.get('SELECT 1 FROM erased WHERE site=? AND bidx IN (?, ?, ?)', [site.id, emailHash || '-', phoneHash || '-', leadId ? erasedLead(leadId) : '-'])) return { contact: null, created: false };
   const u = d.utm || {};
   const found = await findContact(site.id, { emailHash, phoneHash, leadId });
   if (found) {
@@ -89,7 +91,7 @@ export function metaCrmEvent(site, c, stage, now = Date.now()) {
   const em = metaEmail(open(c.email_enc)), ph = metaPhone(open(c.phone_enc));
   if (em) user_data.em = [em];
   if (ph) user_data.ph = [ph];
-  // A Meta pede número; acima de 2^53 (17 dígitos) o Number perderia dígitos, então vai como texto.
+  // A Meta pede número; acima de 2^53 (9007199254740992, 16 dígitos) o Number perderia dígitos, então vai como texto.
   if (c.lead_id) user_data.lead_id = Number.isSafeInteger(Number(c.lead_id)) ? Number(c.lead_id) : String(c.lead_id);
   if (c.fbc) user_data.fbc = c.fbc;
   if (c.fbp) user_data.fbp = c.fbp;
@@ -150,7 +152,7 @@ export async function eraseContact(site, id, actor, now = Date.now()) {
     ["DELETE FROM deliveries WHERE site=? AND (event_id LIKE 'crm-' || ? || '-%' OR event_id LIKE 'wa-' || ? || '-%')", [site.id, String(id), String(id)]], // nada pendente vai mais à Meta
     ...(c.rid ? [['UPDATE events SET rid=NULL, ua=NULL, ga_cid=NULL, fbc=NULL, fbp=NULL WHERE site=? AND rid=?', [site.id, c.rid]],
       ['UPDATE sales SET rid=NULL WHERE site=? AND rid=?', [site.id, c.rid]]] : []),
-    ...[c.email_hash, c.phone_hash].filter(Boolean).map(b => ['INSERT INTO erased(site, bidx, ts) VALUES (?,?,?) ON CONFLICT DO NOTHING', [site.id, b, now]]),
+    ...[c.email_hash, c.phone_hash, c.lead_id && erasedLead(c.lead_id)].filter(Boolean).map(b => ['INSERT INTO erased(site, bidx, ts) VALUES (?,?,?) ON CONFLICT DO NOTHING', [site.id, b, now]]),
     ['DELETE FROM contacts WHERE site=? AND id=?', [site.id, id]],
     ['INSERT INTO audit_log(site, ts, actor, action) VALUES (?,?,?,?)', [site.id, now, actor, `contato ${id} excluído a pedido do titular`]],
   ]);

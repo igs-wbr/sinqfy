@@ -156,7 +156,8 @@ async function inboundLead(site, d, platform, now = Date.now(), quiet = false) {
 }
 // IDs da Meta: só dígitos. Na planilha do Lead Ads vêm com prefixo (l:lead, c:campanha, as:conjunto, ag:anúncio).
 const metaId = v => /^(?:[a-z]{1,2}:)?(\d{1,30})$/i.exec(String(v ?? '').trim())?.[1] || '';
-const leadIdOf = v => { const id = metaId(v); return id.length >= 5 ? id : null; };
+// Número JSON acima de 2^53 já chegou arredondado: melhor sem lead_id do que com o ID de outra pessoa.
+const leadIdOf = v => { if (typeof v === 'number' && !Number.isSafeInteger(v)) return null; const id = metaId(v); return id.length >= 5 ? id : null; };
 /** `stage`/`status` com o nome de uma coluna: move o contato (a coluna com evento avisa a Meta). 'moved', 'same', 'unknown' ou null sem status. */
 async function toStage(site, cols, contact, name, by, now = Date.now()) {
   if (!String(name ?? '').trim()) return null;
@@ -178,7 +179,8 @@ route('POST', '/hooks/:token/leads', { auth: false }, async r => {
   const lead = await inboundLead(site, { name: b.name || b.nome, email: b.email, phone: b.phone || b.telefone || b.whatsapp, rid: /^[\w-]{22}$/.test(b.rid || '') ? b.rid : null,
     lead_id: leadIdOf(b.lead_id), value: b.value, source: 'webhook', utm: { source: b.utm_source, campaign: b.utm_campaign },
     campaign_key: adKey(b.utm_campaign), adset_key: adKey(b.utm_medium), ad_key: adKey(b.utm_content) }, 'leads');
-  const moved = lead && await toStage(site, await stages(site.id), lead.contact, b.stage ?? b.status, 'webhook de leads');
+  const stage = b.stage ?? b.status;
+  const moved = lead && String(stage ?? '').trim() ? await toStage(site, await stages(site.id), lead.contact, stage, 'webhook de leads') : null;
   r.res.writeHead(lead ? 200 : 400, { 'content-type': 'application/json' })
     .end(JSON.stringify({ ok: !!lead, ...(moved && { moved: moved === 'moved' }), ...(moved === 'unknown' && { unknown_stage: String(b.stage ?? b.status).slice(0, 40) }) }));
 });
@@ -188,9 +190,11 @@ route('POST', '/hooks/:token/leads', { auth: false }, async r => {
 // `status` com o nome de uma coluna move o contato. Reenviar a mesma linha não duplica contato nem evento.
 const keyOf = k => String(k).trim().toLowerCase().replace(/[\s-]+/g, '_');
 route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
-  const site = siteByHook(r.params.token, 'leads-sheet'), raw = await readBody(r.req, 1024 * 1024);
+  const site = siteByHook(r.params.token, 'leads-sheet'), raw = await readBody(r.req, 256 * 1024);
   const reply = (status, body) => r.res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
   if (!site || !piiReady()) return reply(404, { ok: false });
+  // Cada lote grava uma linha no webhook_log: 10 lotes por minuto bastam para o gatilho de 5 min do Apps Script.
+  if ((await db.get("SELECT COUNT(*) n FROM webhook_log WHERE site=? AND platform='leads-sheet' AND ts>?", [site.id, Date.now() - 60e3])).n >= 10) return reply(429, { ok: false });
   const rows = jsonOr(raw, {})?.rows;
   if (!Array.isArray(rows) || rows.length > 200) return reply(400, { ok: false, error: 'Envie { rows: [...] } com até 200 linhas' });
   if (await tooMany(site.id, 'planilha')) return reply(429, { ok: false });
@@ -200,7 +204,7 @@ route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
     const v = Object.fromEntries(Object.entries(row).map(([k, x]) => [keyOf(k), String(x ?? '').trim()]));
     const pick = (...names) => names.map(n => (Object.hasOwn(v, n) ? v[n] : '')).find(Boolean) || '';
     const lead = await inboundLead(site, { lead_id: leadIdOf(pick('id', 'lead_id')), name: pick('full_name', 'nome_completo', 'nome', 'name', 'first_name'),
-      email: pick('email', 'e_mail'), phone: pick('phone_number', 'telefone', 'phone', 'whatsapp'), source: 'planilha', utm: { source: 'facebook', campaign: pick('campaign_name') },
+      email: pick('email', 'e_mail'), phone: pick('phone_number', 'telefone', 'phone', 'whatsapp'), source: 'planilha', utm: { source: 'facebook', campaign: pick('campaign_name').slice(0, 200) },
       campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true);
     if (!lead) continue;
     out[lead.created ? 'created' : 'updated']++;

@@ -19,13 +19,19 @@ GUIA="https://github.com/$REPO/blob/main/docs/guia-iniciante.md#portas-80-e-443-
 
 ask() { local v; read -r -p "$1" v </dev/tty; printf '%s' "$v"; }
 hex() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
-setenv() { grep -v "^$1=" .env > .env.tmp || true; mv .env.tmp .env; printf '%s=%s\n' "$1" "$2" >> .env; }
+# umask 077: o .env.tmp (e o .env que o substitui) nasce só para o dono, sem perder o chmod 600.
+setenv() { (umask 077; grep -v "^$1=" .env > .env.tmp) || true; mv .env.tmp .env; printf '%s=%s\n' "$1" "$2" >> .env; }
 envget() { grep "^$1=" .env | tail -1 | cut -d= -f2- || true; }
 die() { echo "Erro: $*" >&2; exit 1; }
 valid_ipv4() { [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1; local n; for n in "${BASH_REMATCH[@]:1}"; do [ "$n" -le 255 ] || return 1; done; }
 # sslip.io responde 1-2-3-4.sslip.io com o IP 1.2.3.4: um endereço com HTTPS sem comprar domínio.
 sslip_domain() { printf '%s.sslip.io' "${1//./-}"; }
-clean_domain() { local d=${1#https://}; d=${d#http://}; d=${d%%/*}; printf '%s' "${d,,}"; }
+# Minúsculas antes de tirar o esquema: HTTPS://App.Ex.com/x vira app.ex.com.
+clean_domain() { local d=${1,,}; d=${d#https://}; d=${d#http://}; d=${d%%/*}; printf '%s' "$d"; }
+valid_domain() { [[ "$1" =~ ^[a-z0-9.-]+$ ]]; }
+valid_email() { [[ "$1" == ?*@?*.?* && ! "$1" =~ [[:space:]] ]]; }
+# No .env, $ # aspas e barra invertida mudam o valor lido pelo Docker Compose; espaço e quebra de linha cortam.
+valid_pass_chars() { ! [[ "$1" =~ [[:space:]] || "$1" == *[\$\#\'\"\\]* ]]; }
 public_ip() { local ip; for u in https://api.ipify.org https://ifconfig.me; do ip=$(curl -4 -fsS --max-time 10 "$u" 2>/dev/null) && valid_ipv4 "$ip" && { printf '%s' "$ip"; return; }; done; return 1; }
 
 main() {
@@ -41,9 +47,14 @@ main() {
   fi
   docker info >/dev/null 2>&1 || DOCKER="$SUDO docker"
 
-  echo "Baixando a versão mais recente do Sinqfy em $DIR..."
+  # A tag da versão mais recente (ex.: v1.6.0): código e imagem da mesma versão. Sem ela, latest.
+  local tag
+  tag=$(curl -fsSIL -o /dev/null -w '%{url_effective}' --max-time 15 "https://github.com/$REPO/releases/latest" 2>/dev/null | sed -n 's#.*/releases/tag/##p') || tag=
+  [[ "$tag" =~ ^v[0-9][0-9A-Za-z.-]*$ ]] || tag=
+  echo "Baixando a versão ${tag:-mais recente} do Sinqfy em $DIR..."
   mkdir -p "$DIR"
-  curl -fsSL "https://github.com/$REPO/releases/latest/download/sinqfy.tar.gz" | tar -xz -C "$DIR" --strip-components=1
+  local rel=latest/download; [ -z "$tag" ] || rel="download/$tag"
+  curl -fsSL "https://github.com/$REPO/releases/$rel/sinqfy.tar.gz" | tar -xz -C "$DIR" --strip-components=1
   cd "$DIR/deploy"
 
   local first= email= pass= domain= mode= ip= shown=
@@ -56,8 +67,8 @@ main() {
     domain=$(clean_domain "${SINQFY_DOMAIN:-}")
     mode=${SINQFY_MODE:-}
     if [ -z "$auto" ]; then
-      until [[ "$email" == ?*@?*.?* ]]; do email=$(ask "E-mail do administrador do painel: "); done
-      domain=$(clean_domain "$(ask "Tem domínio para o painel? Digite o endereço (ex.: app.seudominio.com.br) ou deixe vazio se não tiver: ")")
+      until valid_email "$email"; do email=$(ask "E-mail do administrador do painel: "); done
+      [ -n "$domain" ] || domain=$(clean_domain "$(ask "Tem domínio para o painel? Digite o endereço (ex.: app.seudominio.com.br) ou deixe vazio se não tiver: ")")
       if [ -n "$domain" ] && [ -z "$mode" ]; then
         case "$(ask "Avançado, Enter para pular. 2 = túnel da Cloudflare, 3 = meu próprio proxy (Nginx, Traefik): ")" in
           2) mode=cloudflare ;;
@@ -65,7 +76,8 @@ main() {
         esac
       fi
     fi
-    [[ "$email" == ?*@?*.?* ]] || die "e-mail do administrador inválido: '$email'."
+    valid_email "$email" || die "e-mail do administrador inválido (sem espaço nem quebra de linha): '$email'."
+    [ -z "$domain" ] || valid_domain "$domain" || die "domínio inválido: '$domain'. Use só letras, números, ponto e hífen (ex.: app.seudominio.com.br)."
     mode=${mode:-caddy}
     case "$mode" in caddy|cloudflare|proxy) ;; *) die "SINQFY_MODE deve ser caddy, cloudflare ou proxy." ;; esac
 
@@ -88,9 +100,11 @@ main() {
       # Mesma regra de src/db.js, que recusa subir com senha fraca.
       [ "${#pass}" -ge 12 ] && ! [[ "${pass,,}" =~ troque|change|senha|password|123456 ]] \
         || die "SINQFY_PASSWORD precisa ter 12 caracteres ou mais e não conter senha, password, troque, change ou 123456."
+      valid_pass_chars "$pass" || die "SINQFY_PASSWORD não pode ter $ # aspas (simples ou duplas), barra invertida, espaço nem quebra de linha."
     else
       pass=$(head -c 18 /dev/urandom | base64 | tr '+/' '-_')
-      shown=1
+      # No modo automático (cloud-init) o log fica no servidor: a senha só vai para CREDENCIAIS.txt.
+      [ -n "$auto" ] || shown=1
     fi
 
     cp .env.example .env
@@ -105,6 +119,7 @@ main() {
     setenv POSTGRES_PASSWORD "$(hex)"
     setenv CRON_SECRET "$(hex)"
     setenv DATA_KEY "$(hex)"
+    chmod 600 .env
 
     (umask 077; cat > "$DIR/CREDENCIAIS.txt" <<EOF
 Sinqfy: acesso ao painel
@@ -117,6 +132,9 @@ fora do servidor: a DATA_KEY dele abre os contatos do CRM e não tem como recupe
 EOF
     )
   fi
+
+  # Imagem da mesma versão do código baixado (em toda execução, também na atualização).
+  setenv SINQFY_VERSION "${tag:-latest}"
 
   local profiles url
   profiles=$(envget COMPOSE_PROFILES)

@@ -99,14 +99,22 @@ function sinqfyEnviar() {
     const res = UrlFetchApp.fetch(SINQFY_URL, { method: 'post', contentType: 'application/json', payload: JSON.stringify({ rows: lote }), muteHttpExceptions: true });
     if (res.getResponseCode() === 429) return false; // muitos leads de uma vez: o resto vai na próxima rodada
     if (res.getResponseCode() !== 200) throw new Error('Sinqfy respondeu ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200));
-    props.setProperties(novos);
+    // Sem espaço para guardar o controle: segue assim mesmo (o Sinqfy não duplica a linha reenviada).
+    try { props.setProperties(novos); } catch (e) { console.warn('Sinqfy: controle de linhas enviadas não foi salvo: ' + e.message); }
     lote = []; novos = {};
     return true;
   };
+  const ID = /(^|_)id$/, resumo = v => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, v)).slice(0, 16);
   for (let i = 1; i < dados.length; i++) {
     const linha = {};
-    cab.forEach((h, j) => { if (CAMPOS.test(h) && dados[i][j] !== '') linha[h] = dados[i][j] instanceof Date ? dados[i][j].toISOString() : String(dados[i][j]); });
-    const chave = 'h:' + (linha.id || linha.lead_id || linha.email || linha.phone_number || linha.telefone || 'linha' + (i + 1));
+    cab.forEach((h, j) => {
+      const v = dados[i][j];
+      if (!CAMPOS.test(h) || v === '') return;
+      if (ID.test(h) && typeof v === 'number' && !(Number.isSafeInteger(v) && v < 1e15)) return; // ID guardado como número grande já perdeu dígitos na planilha
+      linha[h] = v instanceof Date ? v.toISOString() : String(v);
+    });
+    const contato = linha.email || linha.phone_number || linha.telefone; // sem id: a chave leva só o hash do contato, nunca o texto
+    const chave = 'h:' + (linha.id || linha.lead_id || (contato ? resumo(contato) : 'linha' + (i + 1)));
     if (!Object.keys(linha).length) continue;
     const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(linha))).slice(0, 12);
     if (vistos[chave] === hash) continue; // já enviada e sem mudança

@@ -28,7 +28,7 @@ Cada passo aponta para o guia com o detalhe.
 3. **Projeto na VPS:** `git clone https://github.com/igs-wbr/trackify.git` com um token só de leitura (o repositório é privado). → [Oracle, parte 5](deploy-oracle.md#parte-5-baixar-o-trackify)
 4. **Túnel fixo** `app.seudominio` → `app:8080`. Ele substitui o `trycloudflare.com`. → [Cloudflare, parte 2](guia-cloudflare.md#parte-2-túnel-do-painel-appseudominio)
 5. **`.env` de produção com segredos novos.** Não reaproveite os do `deploy/.env.local` deste computador. Guarde a `DATA_KEY` num gerenciador de senhas. → [Oracle, parte 7](deploy-oracle.md#parte-7-as-configurações-env)
-6. **Subir:** `docker compose up -d --build` e entrar em `https://app.seudominio`. → [Oracle, parte 8](deploy-oracle.md#parte-8-ligar)
+6. **Subir:** `docker compose pull && docker compose up -d` (ou `docker compose up -d --build` para compilar a partir do código) e entrar em `https://app.seudominio`. → [Oracle, parte 8](deploy-oracle.md#parte-8-ligar)
 7. **Worker apontando para a VPS.** No GitHub (Settings → Secrets and variables → Actions → Variables), troque `TRACKIFY_ORIGIN` para `https://app.seudominio.com.br`. Rode **Actions → Deploy do Worker → Run workflow** e grave o `EDGE_SECRET` novo no Worker (`npx wrangler secret put EDGE_SECRET`). → [Cloudflare, parte 3](guia-cloudflare.md#parte-3-worker-da-borda-tseudominio)
 8. **Subdomínio `t.`:** descomente as `routes` no `edge/wrangler.toml` com o seu domínio e faça push; use `EDGE_URL=https://t.seudominio.com.br` no `.env`. → [Cloudflare, parte 3.4](guia-cloudflare.md#34-com-domínio-na-cloudflare-tseudominio)
 9. **Backup diário no R2.** → [Oracle, parte 10](deploy-oracle.md#parte-10-backup-diário-no-r2)

@@ -32,7 +32,7 @@ Escolha em `COMPOSE_PROFILES`, no `deploy/.env` ([modelo](../deploy/.env.example
 | `cloudflare` | Um túnel sai da VPS para a Cloudflare, que entrega o HTTPS | Avançado: domínio na Cloudflare; nenhuma porta aberta | Nenhuma (só SSH) |
 | (vazio) | O painel fica em `127.0.0.1:8080` | Você já tem Nginx, Traefik ou outro proxy | As do seu proxy |
 
-**Sem domínio (padrão do instalador):** o painel fica em `https://<ip com hífens>.sslip.io` (ex.: `https://203-0-113-7.sslip.io` para o IP `203.0.113.7`). O [sslip.io](https://sslip.io) é um DNS público e gratuito que responde a esse nome com o próprio IP, e o Caddy pede o certificado para ele como para qualquer domínio. Basta abrir as portas 80 e 443. Dá para trocar por um domínio seu depois: mude `DOMAIN` e `PUBLIC_URL` no `.env` e rode `docker compose up -d`. O que muda nas URLs já cadastradas (webhooks nas plataformas, script nos sites) é o endereço: cadastre de novo com o domínio novo.
+**Sem domínio (padrão do instalador):** o painel fica em `https://<ip com hífens>.sslip.io` (ex.: `https://203-0-113-7.sslip.io` para o IP `203.0.113.7`). O [sslip.io](https://sslip.io) é um DNS público e gratuito que responde a esse nome com o próprio IP, e o Caddy pede o certificado para ele como para qualquer domínio. Basta abrir as portas 80 e 443. Dá para trocar por um domínio seu depois: mude `DOMAIN` e `PUBLIC_URL` no `.env` e rode `docker compose up -d`. Use domínio próprio quando puder: o `sslip.io` não está na Public Suffix List, então o nome é compartilhado com todo mundo que usa o serviço (o navegador trata os painéis de outras pessoas em `sslip.io` como o mesmo site para cookies). O que muda nas URLs já cadastradas (webhooks nas plataformas, script nos sites) é o endereço: cadastre de novo com o domínio novo.
 
 **Com Caddy e domínio próprio:** crie no DNS um registro **A** com o nome do painel (ex.: `app`) apontando para o IP da VPS, libere as portas 80 e 443 no firewall do provedor e no do sistema (`sudo ufw allow 80,443/tcp`, se usar o ufw), e preencha `DOMAIN=app.seudominio.com.br`.
 
@@ -47,11 +47,13 @@ Escolha em `COMPOSE_PROFILES`, no `deploy/.env` ([modelo](../deploy/.env.example
    | Variável | Para quê |
    |---|---|
    | `SINQFY_EMAIL` | E-mail do admin (obrigatória no modo sem perguntas) |
-   | `SINQFY_PASSWORD` | Senha do admin, 12 caracteres ou mais (vazia: gerada e mostrada no log) |
+   | `SINQFY_PASSWORD` | Senha do admin, 12 caracteres ou mais, sem `$`, `#`, aspas, barra invertida nem espaço (vazia: gerada e gravada só em `CREDENCIAIS.txt`) |
    | `SINQFY_DOMAIN` | Endereço do painel; vazio: `<ip>.sslip.io` |
    | `SINQFY_MODE` | `caddy` (padrão), `cloudflare` ou `proxy` |
    | `SINQFY_TUNNEL_TOKEN` | Token do túnel, só com `cloudflare` |
    | `SINQFY_DIR` | Pasta da instalação (padrão `~/sinqfy`) |
+
+   A senha e o token passados no User data ficam visíveis no painel do provedor: depois de instalar, troque a senha no painel (Conta).
 
 4. Sem o instalador: baixe o [pacote .zip](https://github.com/igs-wbr/sinqfy/releases/latest/download/sinqfy.zip) (ou `git clone`), e na pasta `deploy` faça `cp .env.example .env`, preencha (o que é cada variável: [guia da Oracle, parte 7](deploy-oracle.md#parte-7-as-configurações-env)) e rode `docker compose pull && docker compose up -d`.
 5. Imagem: o painel vem pronto de `ghcr.io/igs-wbr/sinqfy` (amd64 e arm64), na versão de `SINQFY_VERSION` no `.env` (vazio: `latest`). Para compilar a partir do código em vez de baixar: `docker compose build app && docker compose up -d`.

@@ -216,3 +216,53 @@ test('webhook de leads com stage: move o contato achado por e-mail ou lead_id (a
   assert.deepEqual(await (await hook('leads', { email: 'pedro@x.com', stage: 'Inexistente' })).json(), { ok: true, moved: false, unknown_stage: 'Inexistente' });
   assert.equal((await db.get("SELECT COUNT(*) n FROM contacts WHERE site='crm' AND lead_id='12345678901234567'")).n, 1, 'sem contato duplicado pelo lead_id');
 });
+
+test('lead_id como número JSON acima de 2^53 não vira contato com ID arredondado', async () => {
+  const res = await hook('leads', '{"email":"num.lead@x.com","lead_id":98765432109876543}');
+  assert.equal(res.status, 200);
+  assert.equal((await contact('num.lead@x.com')).lead_id, null);
+  assert.equal((await hook('leads', '{"lead_id":98765432109876543}')).status, 400, 'só o ID arredondado não cria contato');
+  assert.equal((await db.get("SELECT COUNT(*) n FROM contacts WHERE site='crm' AND lead_id LIKE '987654321098765%'")).n, 0);
+});
+
+test('titular apagado não volta pelo lead_id', async () => {
+  assert.equal((await hook('leads', { lead_id: '55500000000001' })).status, 200);
+  const c = await db.get("SELECT id FROM contacts WHERE site='crm' AND lead_id='55500000000001'");
+  assert.equal((await req(`/sites/crm/contacts/${c.id}`, { cookie: admin, form: { action: 'erase', confirm: 'EXCLUIR' } })).status, 303);
+  const bidx = await db.get("SELECT bidx FROM erased WHERE site='crm' AND bidx LIKE 'lid:%'");
+  assert.ok(bidx && !bidx.bidx.includes('55500000000001'), 'lead_id guardado só em hash');
+  const before = (await db.get("SELECT COUNT(*) n FROM deliveries WHERE site='crm'")).n;
+  assert.equal((await hook('leads', { lead_id: 'l:55500000000001' })).status, 400);
+  assert.equal((await db.get("SELECT COUNT(*) n FROM contacts WHERE site='crm' AND lead_id='55500000000001'")).n, 0);
+  assert.equal((await db.get("SELECT COUNT(*) n FROM deliveries WHERE site='crm'")).n, before, 'nenhum evento na fila');
+});
+
+test('Apps Script da planilha: não manda ID que perdeu dígitos, chave sem e-mail em texto e segue se o controle não couber', async () => {
+  const page = (await req('/sites/crm/crm/stages', { cookie: admin })).text;
+  const src = /<code>([^<]*function instalar\(\)[^<]*)<\/code>/.exec(page)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+  const dados = [['id', 'email', 'campaign_id', 'status'], [12345678901234567, 'num@x.com', 120000000000000, ''], ['', 'sem.id@x.com', '', '']];
+  const run = setProperties => {
+    const sent = [], warns = [];
+    vm.runInNewContext(src + '\nsinqfyEnviar();', {
+      SpreadsheetApp: { getActive: () => ({ getSheets: () => [{ getDataRange: () => ({ getValues: () => dados }) }] }) },
+      PropertiesService: { getScriptProperties: () => ({ getProperties: () => ({}), setProperties }) },
+      UrlFetchApp: { fetch: (url, o) => { sent.push(...JSON.parse(o.payload).rows); return { getResponseCode: () => 200, getContentText: () => '' }; } },
+      Utilities: { DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' }, computeDigest: (a, v) => createHash(a).update(v).digest(), base64Encode: b => Buffer.from(b).toString('base64') },
+      console: { warn: m => warns.push(m) },
+    });
+    return { sent, warns };
+  };
+  let saved = {};
+  const { sent } = run(p => { saved = p; });
+  assert.deepEqual(sent, [{ email: 'num@x.com', campaign_id: '120000000000000' }, { email: 'sem.id@x.com' }]);
+  assert.equal(Object.keys(saved).length, 2);
+  assert.ok(Object.keys(saved).every(k => k.startsWith('h:') && !k.includes('@')), 'chave sem e-mail em texto');
+  const { warns } = run(() => { throw new Error('Cota excedida'); });
+  assert.ok(warns.length === 1 && warns[0].includes('Cota excedida'), 'falha do setProperties vai para o log e o script segue');
+});
+
+test('planilha: a partir de 10 lotes no minuto responde 429', async () => {
+  const n = (await db.get("SELECT COUNT(*) n FROM webhook_log WHERE site='crm' AND platform='leads-sheet' AND ts>?", [Date.now() - 60e3])).n;
+  for (let i = n; i < 10; i++) assert.equal((await hook('leads-sheet', { rows: [] })).status, 200);
+  assert.equal((await hook('leads-sheet', { rows: [] })).status, 429);
+});
