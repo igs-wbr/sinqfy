@@ -19,7 +19,7 @@ O Sinqfy junta, num painel só, **quem visitou o seu site**, **quem comprou** e 
 
 | Palavra | O que é |
 |---|---|
-| **Site** | Um projeto: um domínio, um checkout, uma conta de anúncios. Uma agência pode ter vários |
+| **Site** | Um projeto: um domínio, um checkout, uma conta de anúncios. Um cliente pode ter vários |
 | **Visitante** | Uma pessoa. Com o domínio `t.` ativo, é reconhecida pelo cookie; sem ele, por um código que muda todo dia |
 | **Visita** | Uma sequência de páginas sem pausa maior que 30 minutos |
 | **Evento** | Qualquer coisa registrada: página vista, lead, clique em comprar, vídeo assistido |
@@ -84,9 +84,8 @@ O menu da esquerda muda conforme os recursos ligados no site (veja [Recursos](#r
 
 ### Rodapé do menu
 
-- **Sites:** criar e listar os sites da agência (só Admin).
+- **Sites:** criar e listar os sites (só Admin).
 - **Equipe:** convidar pessoas e escolher quais sites ou clientes cada uma vê (só Admin).
-- **Agências:** separar clientes em agências isoladas (só o dono da instalação).
 - **Conta:** trocar a sua senha.
 - **Tema:** claro ou escuro.
 
@@ -108,7 +107,7 @@ Em **Configurações → Recursos**. Desligado, o item some do menu e as tarefas
 
 | Papel | Pode |
 |---|---|
-| **Admin** | Tudo na agência: sites, equipe, integrações, exclusão |
+| **Admin** | Tudo, em todos os clientes: sites, equipe, integrações, exclusão |
 | **Dono** | Ver e configurar todos os sites dos clientes liberados para ele, inclusive os que o cliente ganhar depois. Não mexe na equipe, não cria nem apaga site |
 | **Gestor** | Ver e configurar os sites liberados para ele |
 | **Cliente** | Só ver os sites liberados, sem mudar nada |

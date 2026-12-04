@@ -28,7 +28,7 @@ const regions = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 export const countryName = c => { if (c === '??') return 'Desconhecido'; try { return regions.of(c); } catch { return c; } };
 export const brDate = d => `${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 export const SCREEN = { mobile: 'Celular', tablet: 'Tablet', laptop: 'Notebook', desktop: 'Desktop', '??': 'Desconhecido' };
-// Papéis dentro da agência (ADR 0009): Dono gerencia sites e equipe; Gestor configura os sites liberados; Cliente só vê;
+// Papéis (ADR 0028): Admin gerencia tudo (sites e equipe); Dono vê e configura os sites dos clientes liberados; Gestor configura os sites liberados; Cliente só vê;
 // Comercial só trabalha no CRM, Contatos e Conversas dos sites liberados (rotas com `sales: true`).
 export const ROLES = { admin: 'Admin', owner: 'Dono', editor: 'Gestor', viewer: 'Cliente', sales: 'Comercial' };
 const SALES_TABS = new Set(['/crm', '/contacts', '/conversations']);
@@ -571,9 +571,9 @@ const KEEP_PERIOD = new Set(['', '/campaigns', '/orders', '/traffic', '/funnels'
 
 const item = (href, text, ic, cur, badge) => html`<a class="it${cur ? ' on' : ''}" href="${href}"${cur ? raw(' aria-current="page"') : ''}>${icon(ic)}<span class="t">${text}</span>${badge ? html`<span class="cnt"><i></i>${badge}</span>` : ''}</a>`;
 
-const adminItems = ({ user, tab }) => html`${user?.role === 'admin' ? html`${item('/sites', 'Sites', 'globe', tab === 'sites')}${item('/team', 'Equipe', 'users', tab === 'team')}` : ''}${user?.platform ? html`${item('/agencies', 'Agências', 'layers', tab === 'agencies')}` : ''}`;
+const adminItems = ({ user, tab }) => html`${user?.role === 'admin' ? html`${item('/sites', 'Sites', 'globe', tab === 'sites')}${item('/team', 'Equipe', 'users', tab === 'team')}` : ''}`;
 
-// Menu do perfil (canto superior direito): conta, administração da agência, tema e sair.
+// Menu do perfil (canto superior direito): conta, administração (sites e equipe), tema e sair.
 function profile(ctx) {
   const { user } = ctx;
   if (!user) return '';
@@ -618,7 +618,7 @@ function sidebar(ctx) {
 ${brand('/')}
 ${site ? html`<details class="menu"><summary class="it" title="Trocar de site">${icon('layers')}<span class="t">${site.name}</span><span class="chev">${icon('chevron-right', 16)}</span></summary><div>${sitePicker(ctx)}${user?.role === 'admin' ? html`<a href="/sites">+ Novo site</a>` : ''}</div></details>
 <nav class="sec" aria-label="Seções do site">${groups.map(g => html`<p class="glabel">${g.label}</p>${g.items.map(([p, t, ic, badge]) => item(href(p), t, ic, ctx.tab === p, badge))}`)}</nav>` : ''}
-${site ? '' : html`<nav aria-label="Agência">${adminItems(ctx)}</nav>`}
+${site ? '' : html`<nav aria-label="Administração">${adminItems(ctx)}</nav>`}
 </aside><label for="nav-t" class="scrim" aria-hidden="true"></label>${site ? tabbar(ctx, href, groups) : ''}
 <button type="button" class="collapse" data-act="side" aria-controls="side" aria-expanded="true" aria-label="Recolher menu">${icon('chevron-left', 16)}</button>`;
 }

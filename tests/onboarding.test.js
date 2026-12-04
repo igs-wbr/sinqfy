@@ -37,26 +37,10 @@ after(close);
 const owner = await login();
 await req('/sites', { cookie: owner, form: { id: 'loja', name: 'Loja', timezone: 'America/Sao_Paulo', currency: 'BRL' } });
 
-test('agências: a outra agência não vê nem mexe em nada da primeira', async () => {
-  const created = await req('/agencies', { cookie: owner, form: { name: 'Agência B', email: 'dono@b.dev' } });
-  assert.equal(created.status, 200);
-  const link = /\/invite\/([\w-]+)/.exec(created.text)?.[1];
-  assert.ok(link, 'convite do dono da nova agência');
-  assert.equal((await req(`/invite/${link}`, { form: { password: 'senha-da-b-123', confirm: 'senha-da-b-123' } })).status, 303);
-  const b = await login('dono@b.dev', 'senha-da-b-123');
-
-  assert.equal((await req('/sites/loja', { cookie: b })).status, 404, 'site de outra agência');
-  assert.equal((await req('/sites/loja/settings', { cookie: b, form: { action: 'share_on' } })).status, 404);
-  assert.ok(!(await req('/sites', { cookie: b })).text.includes('>Loja<'), 'lista de sites só da agência');
-  assert.equal((await req('/agencies', { cookie: b })).status, 404, 'só o dono da plataforma cria agências');
-
-  assert.equal((await req('/sites', { cookie: b, form: { id: 'loja-b', name: 'Loja B', timezone: 'UTC', currency: 'BRL' } })).status, 303);
-  assert.equal((await req('/sites/loja-b', { cookie: owner })).status, 404, 'e o contrário também');
-  const team = await req('/team', { cookie: b });
-  assert.ok(team.text.includes('dono@b.dev') && !team.text.includes('admin@test.dev'), 'equipe só da agência');
+test('sem tela de agências (ADR 0028); outro Admin não mexe na conta do dono da instalação', async () => {
+  assert.equal((await req('/agencies', { cookie: owner })).status, 404);
+  assert.doesNotMatch((await req('/team', { cookie: owner })).text, /Agências/);
   const ownerId = (await db.get("SELECT id FROM users WHERE email='admin@test.dev'")).id;
-  assert.equal((await req(`/team/${ownerId}/delete`, { cookie: b, form: {} })).status, 404, 'não apaga gente de outra agência');
-  // Dono da agência 1 (sem ser dono da plataforma) não mexe na conta do dono da plataforma
   assert.equal((await req('/team', { cookie: owner, form: { email: 'socio@a.dev', role: 'admin' } })).status, 200);
   const sid = (await db.get("SELECT id FROM users WHERE email='socio@a.dev'")).id;
   const inv = await req(`/team/${sid}/link`, { cookie: owner, form: {} });
@@ -64,10 +48,7 @@ test('agências: a outra agência não vê nem mexe em nada da primeira', async 
   await req(`/invite/${t}`, { form: { password: 'senha-socio-123', confirm: 'senha-socio-123' } });
   const socio = await login('socio@a.dev', 'senha-socio-123');
   for (const path of [`/team/${ownerId}/link`, `/team/${ownerId}`, `/team/${ownerId}/delete`]) assert.equal((await req(path, { cookie: socio, form: { role: 'viewer' } })).status, 403, path);
-  assert.equal((await req('/team', { cookie: b, form: [['email', 'gestor@b.dev'], ['role', 'editor'], ['sites', 'loja'], ['sites', 'loja-b']] })).status, 200);
-  const g = await db.get("SELECT id FROM users WHERE email='gestor@b.dev'");
-  assert.deepEqual((await db.all('SELECT site_id FROM user_sites WHERE user_id=?', [g.id])).map(x => x.site_id), ['loja-b'], 'não libera site de outra agência');
-  assert.ok(team.text.includes('Dono'), 'papéis com os nomes novos');
+  assert.equal((await req('/sites/loja', { cookie: socio })).status, 200, 'Admin vê todos os sites');
 });
 
 test('domínio: cadastra na Cloudflare, mostra o CNAME, confere e vira o endereço do snippet', async () => {

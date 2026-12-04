@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.9.0] - 2026-12-04
+
+### Removido
+- Tela **Agências** e as rotas `/agencies`. Quem instala é o Admin de todos os clientes; para dar a alguém todos os funis de um cliente, use o papel **Dono** em Equipe ([ADR 0028](docs/adr/0028-sem-agencias.md)). Os sites e as pessoas que já existiam continuam onde estão.
+
 ## [1.8.0] - 2026-12-04
 
 ### Novo

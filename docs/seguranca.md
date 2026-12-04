@@ -13,7 +13,7 @@ Como o sistema se protege, o resultado da última auditoria e o que conferir de 
 | **Webhooks** | URL com token por site e plataforma; assinatura conferida quando a plataforma oferece (Hotmart, Shopify, WooCommerce, Stripe, WhatsApp, Lead Ads) |
 | **Borda (Worker)** | Repassa ao painel com `EDGE_SECRET`; cabeçalhos da borda vindos de fora são descartados; limite de 120 eventos por minuto por IP; o painel só aparece no `PANEL_HOST` |
 | **Servidor** | Nenhuma porta aberta além do SSH: tudo entra pelo túnel. O app roda como usuário sem privilégio no contêiner. O banco não é publicado na rede |
-| **Permissões** | Agências isoladas; papéis Admin, Dono (por cliente), Gestor, Cliente e Comercial (só CRM); tokens da Meta nunca são exibidos |
+| **Permissões** | Papéis Admin, Dono (por cliente), Gestor, Cliente e Comercial (só CRM); tokens da Meta nunca são exibidos |
 | **Dependências** | Só `pg`. Dependabot ligado no GitHub |
 
 ## Auditoria de 16/11/2026
@@ -46,7 +46,7 @@ Varredura do código atual e de **todo o histórico do Git** procurando os valor
 - [ ] Nenhum Worker com segredo em `plain_text` (Cloudflare → Workers → Settings → Variables).
 - [ ] Backup do dia no R2 e um teste de restauração por mês ([guia da Oracle, parte 10](deploy-oracle.md#parte-10-backup-diário-no-r2)).
 - [ ] `docker compose ps` com os três serviços `running` e a VPS atualizada (`sudo apt update && sudo apt upgrade`).
-- [ ] Equipe: quem saiu da agência foi removido em **Equipe**.
+- [ ] Equipe: quem saiu do time foi removido em **Equipe**.
 
 ## Trocar um segredo
 

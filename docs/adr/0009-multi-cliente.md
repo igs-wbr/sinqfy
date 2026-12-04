@@ -1,7 +1,9 @@
 # ADR 0009: Produto multi-cliente (agência, projetos, papéis)
 
 ## Status
-Aceito. Implementação a partir da etapa 4 do [plano v2](../plano-v2/plano.html). Até lá, `sites` continua sendo a unidade de isolamento.
+Aceito. A tela de agências saiu na 1.9.0 ([ADR 0028](0028-sem-agencias.md)); o isolamento por `agency_id` continua no código.
+
+Aceito originalmente. Implementação a partir da etapa 4 do [plano v2](../plano-v2/plano.html). Até lá, `sites` continua sendo a unidade de isolamento.
 
 ## Data
 2026-11-14

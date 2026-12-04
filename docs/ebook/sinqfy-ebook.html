@@ -135,14 +135,14 @@ svg text { font-family: Figtree, sans-serif; }
     <li><span class="n">05</span><div><b>rid, cookies e envio pelo servidor</b><span class="d">Como a venda é ligada ao clique e chega a cada plataforma uma vez só</span></div></li>
     <li><span class="n">06</span><div><b>O painel, tela por tela</b><span class="d">Para que serve cada tela, o que cada número significa e os recursos que ligam e desligam</span></div></li>
     <li><span class="n">07</span><div><b>Como conectar tudo</b><span class="d">Script, domínio, Meta, Google Ads, plataformas de venda, GA4 e WhatsApp</span></div></li>
-    <li><span class="n">08</span><div><b>Agências e clientes com vários funis</b><span class="d">Equipes, papéis, um site por funil e a visão somada do cliente</span></div></li>
-    <li><span class="n">09</span><div><b>Clientes em outra conta da Cloudflare</b><span class="d">Para onde apontar e o passo a passo para agências</span></div></li>
+    <li><span class="n">08</span><div><b>Clientes com vários funis</b><span class="d">Equipe, papéis, um site por funil e a visão somada do cliente</span></div></li>
+    <li><span class="n">09</span><div><b>Clientes em outra conta da Cloudflare</b><span class="d">Para onde apontar e o passo a passo</span></div></li>
     <li><span class="n">13</span><div><b>Métricas e glossário</b><span class="d">Como cada número é calculado e as palavras que aparecem no painel</span></div></li>
     <li><span class="n">11</span><div><b>Privacidade e segurança</b><span class="d">O que o Sinqfy guarda, o que nunca guarda e como fica a LGPD</span></div></li>
     <li><span class="n">12</span><div><b>Licença</b><span class="d">MIT, tudo liberado e sem plano pago</span></div></li>
     <li><span class="n">13</span><div><b>Sobre o criador</b><span class="d">Quem fez o Sinqfy e como falar comigo</span></div></li>
   </ol>
-  <div class="note" style="margin-top:8mm"><b>Como ler este guia.</b> Se você vai só usar o painel, leia os capítulos 1, 3, 4 e 6. Se vai instalar e conectar, siga os capítulos 2 e 7 com o painel aberto ao lado. Os capítulos 8 e 9 são para agências.</div>
+  <div class="note" style="margin-top:8mm"><b>Como ler este guia.</b> Se você vai só usar o painel, leia os capítulos 1, 3, 4 e 6. Se vai instalar e conectar, siga os capítulos 2 e 7 com o painel aberto ao lado. Os capítulos 8 e 9 são para quem atende vários clientes.</div>
 </section>
 
 <!-- ============ 1. O QUE É ============ -->
@@ -168,7 +168,7 @@ svg text { font-family: Figtree, sans-serif; }
   </div>
 
   <h2>Para quem é</h2>
-  <p>Para gestor de tráfego, infoprodutor, e-commerce e agência. Cada funil é um <strong>site</strong>; um cliente pode ter vários, com equipe e permissões separadas. Tudo roda no <strong>seu servidor</strong>: os dados ficam no seu banco.</p>
+  <p>Para gestor de tráfego, infoprodutor, e-commerce e agência. Cada funil é um <strong>site</strong>; um cliente pode ter vários, com equipe e papéis próprios. Tudo roda no <strong>seu servidor</strong>: os dados ficam no seu banco.</p>
   <table>
     <tr><th>Funciona com</th><th>Como</th></tr>
     <tr><td>Hotmart, Kiwify, Eduzz</td><td class="wrap">Webhook com parser próprio, rid em <code>xcod</code> ou <code>sck</code></td></tr>
@@ -572,13 +572,13 @@ svg text { font-family: Figtree, sans-serif; }
   </ul>
 </section>
 
-<!-- ============ 8. AGÊNCIAS ============ -->
+<!-- ============ 8. CLIENTES ============ -->
 <section class="chapter">
-  <div class="kicker"><span class="n">8</span>Agências e clientes com vários funis<span class="trail"></span></div>
+  <div class="kicker"><span class="n">8</span>Clientes com vários funis<span class="trail"></span></div>
   <h1>Uma instalação, <em>todos os seus clientes</em></h1>
-  <p class="lead">Uma instalação do Sinqfy atende várias agências, e cada agência atende vários clientes. Cada funil é um site, com script, webhook, pixel e painel próprios.</p>
+  <p class="lead">Uma instalação do Sinqfy atende todos os seus clientes, e você é o Admin de todos. Cada funil é um site, com script, webhook, pixel e painel próprios.</p>
   <div class="grid2">
-    <div class="card"><h3>Agências separadas</h3><p>Cada agência tem equipe, papéis e sites próprios. Ninguém de uma agência vê os sites de outra.</p></div>
+    <div class="card"><h3>Dono do cliente</h3><p>Em Equipe, o papel Dono recebe clientes em vez de sites: vê e configura todos os funis do cliente, inclusive os que vierem depois, sem ver os outros clientes.</p></div>
     <div class="card"><h3>Um site por funil</h3><p>Lançamento, perpétuo e produto físico do mesmo cliente ficam em sites separados, cada um com os seus números.</p></div>
     <div class="card"><h3>Visão Todos os funis</h3><p>Marque o mesmo cliente nos sites dele e o seletor agrupa tudo. A visão somada mostra Resumo, Campanhas e Pedidos de todos os funis, e o pedido que chegou a dois sites conta uma vez.</p></div>
     <div class="card"><h3>Gasto dividido</h3><p>Uma conta de anúncio para vários funis? Cada site recebe as campanhas cujo nome contém o trecho da regra dele, com conjuntos e anúncios.</p></div>
@@ -588,7 +588,7 @@ svg text { font-family: Figtree, sans-serif; }
     <li>Crie um site para cada funil, já com o nome do cliente.</li>
     <li>Ligue a conta de anúncios num dos sites. Nos outros, em <strong>Configurações → Campanhas deste site</strong>, escreva o trecho que aparece no nome das campanhas daquele funil.</li>
     <li>Abra <strong>Todos os funis</strong> no seletor de sites para ver o cliente inteiro, com a tabela de comparação dos funis.</li>
-    <li>Para o cliente acompanhar, dê a ele o papel <strong>Cliente</strong> (só leitura) ou o link público de tráfego.</li>
+    <li>Para o cliente acompanhar, dê a ele o papel <strong>Dono</strong> (configura todos os funis dele), <strong>Cliente</strong> (só leitura) ou o link público de tráfego.</li>
   </ol>
   <div class="note"><b>Mudou a regra?</b> A próxima sincronização refaz 90 dias e tira dos outros sites o que mudou de lugar. A visão somada é só leitura e aparece para quem vê dois ou mais sites do cliente.</div>
 </section>
@@ -630,7 +630,7 @@ svg text { font-family: Figtree, sans-serif; }
     <rect x="306" y="176" width="360" height="86" rx="10" fill="#19191B" stroke="#353538"/>
     <text x="320" y="200" font-size="12" font-weight="700" fill="#fff">Painel Sinqfy (VPS)</text>
     <text x="320" y="220" font-size="11" fill="#A1A1A6">um site por cliente, com o seu snippet, webhooks,</text>
-    <text x="320" y="236" font-size="11" fill="#A1A1A6">Meta e GA4. Agências e equipes separadas.</text>
+    <text x="320" y="236" font-size="11" fill="#A1A1A6">Meta e GA4. Equipe e papéis por cliente.</text>
     <path d="M222 205 H300" stroke="#0E58DB" stroke-width="2" fill="none" marker-end="url(#b)"/>
     <path d="M476 105 H492" stroke="#0E58DB" stroke-width="2" fill="none" marker-end="url(#b)"/>
     <path d="M581 148 V172" stroke="#0E58DB" stroke-width="2" fill="none" marker-end="url(#b)"/>
@@ -649,7 +649,7 @@ svg text { font-family: Figtree, sans-serif; }
 
   <h2>Para cada cliente novo</h2>
   <ol class="steps">
-    <li>Crie o site do cliente no Sinqfy (ou uma agência separada para ele, com a equipe dele).</li>
+    <li>Crie o site do cliente no Sinqfy (e, se ele for acompanhar, dê a ele o papel Dono em Equipe).</li>
     <li>Em <strong>Primeiros passos</strong>, informe o domínio do cliente. O Sinqfy registra <code>t.cliente.com.br</code> no Cloudflare for SaaS sozinha.</li>
     <li>O cliente cria no DNS dele: <strong>CNAME</strong> <code>t</code> → <code>edge.seudominio.com.br</code>, <strong>proxy desligado</strong>. Se o DNS dele também é Cloudflare, a nuvem tem de ficar cinza; laranja dá o erro 1014.</li>
     <li>O Sinqfy confere DNS e certificado a cada 5 minutos. Em geral fica pronto em menos de 15 minutos.</li>
@@ -703,14 +703,16 @@ svg text { font-family: Figtree, sans-serif; }
     <li>Com <code>data-consent="required"</code>, nada de cookie ou dado pessoal sai antes do aceite no banner.</li>
     <li>Uma pessoa pode pedir para ser apagada: botão na ficha do contato. Ela não volta a ser cadastrada.</li>
     <li>Anúncios em <strong>somente leitura</strong>: o token da Meta precisa só de <code>ads_read</code>.</li>
-    <li>Painel com login, papéis (Dono, Gestor, Cliente), proteção contra força bruta e link público só da visão de tráfego. Vendas nunca ficam públicas.</li>
+    <li>Painel com login, papéis (Admin, Dono, Gestor, Cliente, Comercial), proteção contra força bruta e link público só da visão de tráfego. Vendas nunca ficam públicas.</li>
   </ul>
   <h2>Quem vê o quê</h2>
   <table>
     <tr><th>Papel</th><th>Pode</th></tr>
-    <tr><td>Dono</td><td class="wrap">Tudo na agência: sites, equipe, integrações, exclusão</td></tr>
+    <tr><td>Admin</td><td class="wrap">Tudo, em todos os clientes: sites, equipe, integrações, exclusão</td></tr>
+    <tr><td>Dono</td><td class="wrap">Ver e configurar todos os sites dos clientes liberados, inclusive os novos</td></tr>
     <tr><td>Gestor</td><td class="wrap">Ver e configurar os sites liberados para ele</td></tr>
     <tr><td>Cliente</td><td class="wrap">Só ver os sites liberados, sem mudar nada</td></tr>
+    <tr><td>Comercial</td><td class="wrap">Só o CRM, os contatos e as conversas dos sites liberados</td></tr>
   </table>
 </section>
 

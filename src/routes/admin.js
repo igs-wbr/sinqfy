@@ -127,7 +127,7 @@ async function member(r) {
   const u = await db.get('SELECT * FROM users WHERE id=? AND agency_id=?', [Number(r.params.uid) || 0, r.user.agency_id]);
   if (!u) throw new HttpError(404, 'Pessoa não encontrada.');
   if (u.id === r.user.id) throw new HttpError(400, 'Use a página Conta para alterar a sua própria conta.');
-  if (u.platform && !r.user.platform) throw new HttpError(403, 'Essa conta é do dono da plataforma e não pode ser alterada aqui.');
+  if (u.platform && !r.user.platform) throw new HttpError(403, 'Essa conta é do dono da instalação e não pode ser alterada aqui.');
   return u;
 }
 route('GET', '/team', { admin: true }, r => teamView(r));
@@ -151,25 +151,6 @@ route('POST', '/team/:uid/delete', { admin: true }, async r => {
   const u = await member(r);
   await db.batch(USER_TABLES.map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, [u.id]]));
   redirect(r, '/team');
-});
-
-// --- agências (dono da plataforma): cada agência tem os seus sites e a sua equipe; o primeiro dono entra por convite ---
-const platformOnly = r => { if (!r.user.platform) throw new HttpError(404, 'Página não encontrada.'); };
-async function agenciesView(r, extra = {}) {
-  platformOnly(r);
-  const rows = await db.all(`SELECT a.*, (SELECT COUNT(*) FROM sites s WHERE s.agency_id=a.id) sites, (SELECT COUNT(*) FROM users u WHERE u.agency_id=a.id) users
-    FROM agencies a ORDER BY a.id`);
-  send(r, extra.err ? 400 : 200, V.agenciesPage(ctx(r, { tab: 'agencies' }), rows, extra));
-}
-route('GET', '/agencies', {}, r => agenciesView(r));
-route('POST', '/agencies', {}, async r => {
-  platformOnly(r);
-  const f = await form(r.req), name = (f.get('name') || '').trim().slice(0, 80), email = (f.get('email') || '').trim().toLowerCase();
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return agenciesView(r, { err: 'Informe o nome da agência e o e-mail do dono.' });
-  if (await db.get('SELECT 1 FROM users WHERE lower(email)=lower(?)', [email])) return agenciesView(r, { err: 'Esse e-mail já tem conta no Sinqfy.' });
-  const { rows: [{ id: aid }] } = await db.run('INSERT INTO agencies(name, created) VALUES (?,?) RETURNING id', [name, Date.now()]);
-  const { rows: [{ id: uid }] } = await db.run("INSERT INTO users(email, name, role, created, agency_id) VALUES (?,?,'admin',?,?) RETURNING id", [email, '', Date.now(), aid]);
-  agenciesView(r, { ...await issueLink(r, await db.get('SELECT * FROM users WHERE id=?', [uid])), agency: name });
 });
 
 // --- conta ---

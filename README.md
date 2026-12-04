@@ -16,7 +16,7 @@
 - **Tráfego:** visão geral, tempo real, funis, caminhos e atribuição, com visitante anônimo (hash com salt diário).
 - **Envio server-side:** Conversions API da Meta e Measurement Protocol do GA4, com fila e reenvio.
 - **Relacionamento:** CRM em quadro, contatos com dados pessoais cifrados e conversas do WhatsApp ligadas ao anúncio.
-- **Agências:** vários clientes na mesma instalação, cada um com a sua equipe e os seus sites.
+- **Equipe por cliente:** você é o Admin de todos os clientes; cada cliente pode ter um Dono (vê e configura todos os sites dele), e o time entra como Gestor, Cliente ou Comercial (só o CRM).
 - **Clientes com vários funis:** um site por produto, domínio ou faixa de preço, agrupados por cliente no seletor. A visão "Todos os funis" soma tudo sem contar duas vezes o mesmo pedido e compara faturamento, gasto, ROAS e lucro de cada funil; o gasto da conta de anúncios vai para o site de cada campanha ([ADR 0021](docs/adr/0021-cliente-com-varios-sites.md)).
 - **Purchase de qualidade:** order bump e upsell viram uma compra só, o Purchase leva o clique, o IP do checkout e o endereço do comprador em hash, e venda que chega dias depois de aprovada não vira compra de hoje na Meta.
 

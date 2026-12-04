@@ -16,7 +16,7 @@ Analytics de vendas, tráfego e campanhas da Meta, em evolução para o produto 
 - `src/tracking/`, `src/sales/`, `src/ads/meta.js`: domínio. Tráfego → Comportamento (rolagem, tempo ativo, mapa de cliques, captura automática, retorno) só grava somas em `page_reads`, `click_cells` e `click_targets` ([ADR 0025](docs/adr/0025-comportamento-agregado.md)). `src/sales/funnel.js`: funil dos anúncios da aba Campanhas (fonte mais confiável por etapa: página pelo script, compra pelo webhook, impressão e clique pela Meta; gargalo é a etapa que mais caiu contra o período anterior da própria campanha, nunca média de mercado). `src/jobs.js`: `runJobs()`, chamado por `GET /cron` (Bearer `CRON_SECRET`).
 - `src/dispatch.js`: fila `deliveries` e envio server-side para Meta (CAPI), GA4 (Measurement Protocol) e Google Ads (Data Manager API com conta de serviço, [ADR 0024](docs/adr/0024-google-ads-pela-data-manager.md)), com reenvio. Ingestão e webhooks só enfileiram; `dispatch()` roda a cada 5 s no servidor e no `/cron`.
 - `src/cloudflare.js`: domínio do cliente na borda (Cloudflare for SaaS, custom hostnames). `src/routes/setup.js` + `src/views/setup.js`: assistente de 6 passos.
-- Agências ([ADR 0009](docs/adr/0009-multi-cliente.md)): todo acesso a site, equipe e convite filtra por `agency_id`; `users.platform` é o dono da instalação.
+- Papéis ([ADR 0028](docs/adr/0028-sem-agencias.md)): Admin vê tudo; Dono vê e configura os sites dos clientes liberados (`user_sites` com `~chave`); Gestor, Cliente e Comercial, site a site. Não há mais tela de agências: tudo fica na agência 1, mas o código ainda filtra por `agency_id` ([ADR 0009](docs/adr/0009-multi-cliente.md)). `users.platform` é o dono da instalação.
 - `src/pii.js` (cifra e hash de dados pessoais, `DATA_KEY`) e `src/crm.js` (contatos, colunas, evento offline por coluna, compra leva o contato para Ganhou). `src/routes/crm.js` é importado antes de `sales.js` por causa das rotas `/hooks/:token/leads` e `/meta-leads`.
 - `src/whatsapp.js` + `src/routes/whatsapp.js`: link rastreável `/w/:slug` com código, webhook da Cloud API, conversas e sugestão de coluna ([ADR 0016](docs/adr/0016-whatsapp.md)). `routes/whatsapp.js` também vem antes de `sales.js`.
 - `src/clients.js`: cliente com vários sites, um por funil ([ADR 0021](docs/adr/0021-cliente-com-varios-sites.md)). Visão somada em `/sites/~chave` (rotas com `client: true`, pedido repetido conta uma vez) e gasto da conta dividido pelo nome da campanha (`spend_rule`) em `syncMeta`.
@@ -26,7 +26,7 @@ Analytics de vendas, tráfego e campanhas da Meta, em evolução para o produto 
 - `src/routes/`: um arquivo por área; cada um registra as suas rotas com `route()`.
 - `src/views/`: `ui.js` concentra o design system e os componentes; os demais arquivos são as páginas.
 - `public/`: servido pela CDN na Vercel. `sw.js` (service worker: só estáticos e `offline.html`, nunca páginas com dados), `manifest.webmanifest` e `icons/` fazem o painel abrir como web app no celular. O snippet `s.js` (< 4 KB, [ADR 0025](docs/adr/0025-comportamento-agregado.md)) é minificado à mão e servido aos sites pelo Worker.
-- `docs/`: SPEC, deploy, integrações, design system, ADRs (próximo: `0028`), fluxo com skills.
+- `docs/`: SPEC, deploy, integrações, design system, ADRs (próximo: `0029`), fluxo com skills.
 
 ## Regras
 - Nome do produto: **Sinqfy** ([ADR 0023](docs/adr/0023-nome-sinqfy.md)). Não renomeie o que está no ar: Worker `trackify`, `data-rastro`, `window.rastro`, `_rid`, cabeçalhos `x-rastro-*`, usuário `rastro` do banco.
