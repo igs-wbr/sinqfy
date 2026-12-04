@@ -4,6 +4,11 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.6.1] - 2026-12-04
+
+### Mudou
+- Planilha do Lead Ads: a coluna `lead_status`, que a integração da Meta já cria, também move o contato no CRM (antes só a coluna `status`). Aceita `nome_completo` e ignora as colunas das perguntas do formulário.
+
 ## [1.6.0] - 2026-12-03
 
 ### Novo

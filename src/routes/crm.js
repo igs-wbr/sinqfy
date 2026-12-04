@@ -208,7 +208,7 @@ route('POST', '/hooks/:token/leads-sheet', { auth: false }, async r => {
       campaign_key: metaId(pick('campaign_id')), adset_key: metaId(pick('adset_id')), ad_key: metaId(pick('ad_id')) }, 'leads-sheet', now, true);
     if (!lead) continue;
     out[lead.created ? 'created' : 'updated']++;
-    const status = pick('status'), st = await toStage(site, cols, lead.contact, status, 'planilha', now);
+    const status = pick('status', 'lead_status'), st = await toStage(site, cols, lead.contact, status, 'planilha', now);
     if (st === 'moved') out.moved++;
     else if (st === 'unknown' && out.unknown_status.length < 20 && !out.unknown_status.includes(status.slice(0, 40))) out.unknown_status.push(status.slice(0, 40));
   }
