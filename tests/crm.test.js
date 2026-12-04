@@ -39,7 +39,7 @@ test('dados pessoais: cifra, decifra, detecta adulteração e normaliza para o h
   const box = P.seal('Joana Silva');
   assert.ok(box.startsWith('v1.') && !box.includes('Joana'));
   assert.equal(P.open(box), 'Joana Silva');
-  const parts = box.split('.'); parts[3] = parts[3].slice(0, -2) + (parts[3].endsWith('A') ? 'B' : 'A') + 'A';
+  const parts = box.split('.'), data = Buffer.from(parts[3], 'base64url'); data[0] ^= 1; parts[3] = data.toString('base64url'); // troca 1 bit de verdade (mexer no fim do base64 pode cair em bits descartados)
   assert.equal(P.open(parts.join('.')), null, 'dado adulterado não abre');
   assert.equal(P.normPhone('(11) 98888-7777'), '5511988887777');
   assert.equal(P.metaEmail(' Ana@X.com '), sha('ana@x.com'));
