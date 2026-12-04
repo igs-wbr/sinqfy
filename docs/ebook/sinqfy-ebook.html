@@ -120,7 +120,7 @@ svg text { font-family: Figtree, sans-serif; }
     <path d="M360 165 C 430 182, 470 120, 540 112 S 660 60, 742 44" fill="none" stroke="#0E58DB" stroke-width="6" stroke-linecap="round"/>
     <circle cx="748" cy="42" r="14" fill="#0E58DB"/><circle cx="748" cy="42" r="26" fill="none" stroke="#0E58DB" stroke-opacity=".35" stroke-width="2"/>
   </svg>
-  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.5.0 · dezembro de 2026</div></div>
+  <div class="by"><div><b>Iegos Weber</b>Criador do Sinqfy · @iegos_</div><div>Versão 1.6.0 · dezembro de 2026</div></div>
 </section>
 
 <!-- ============ SUMÁRIO ============ -->
@@ -186,7 +186,7 @@ svg text { font-family: Figtree, sans-serif; }
   <table>
     <tr><th>Peça</th><th>O que é</th><th>Exemplos</th></tr>
     <tr><td>Servidor</td><td class="wrap">Uma máquina Linux com Docker, ligada 24 horas</td><td class="wrap">Oracle Cloud (Always Free), Hetzner, DigitalOcean, Contabo, Hostinger, Magalu Cloud, um computador seu</td></tr>
-    <tr><td>HTTPS</td><td class="wrap">Como o painel chega à internet</td><td class="wrap">Túnel da Cloudflare, Caddy ou o Nginx que você já usa</td></tr>
+    <tr><td>HTTPS</td><td class="wrap">Como o painel chega à internet</td><td class="wrap">Caddy com HTTPS automático (padrão, com ou sem domínio), túnel da Cloudflare ou o Nginx que você já usa</td></tr>
     <tr><td>Borda</td><td class="wrap">Serve o script no seu domínio e grava o cookie de 400 dias (opcional)</td><td class="wrap">Cloudflare Workers</td></tr>
   </table>
   <h2>Requisitos</h2>
@@ -199,13 +199,14 @@ svg text { font-family: Figtree, sans-serif; }
   <table>
     <tr><th><code>COMPOSE_PROFILES</code></th><th>Como funciona</th><th>Portas abertas</th></tr>
     <tr><td><code>cloudflare</code></td><td class="wrap">Um túnel sai da VPS para a Cloudflare, que entrega o HTTPS. O mais seguro</td><td class="wrap">Nenhuma (só SSH)</td></tr>
-    <tr><td><code>caddy</code></td><td class="wrap">O Caddy pede e renova o certificado Let's Encrypt sozinho, em qualquer DNS</td><td class="wrap">80 e 443</td></tr>
+    <tr><td><code>caddy</code></td><td class="wrap">O padrão. O Caddy pede e renova o certificado Let's Encrypt sozinho, em qualquer DNS. Sem domínio, usa <code>&lt;ip-com-hífens&gt;.sslip.io</code></td><td class="wrap">80 e 443</td></tr>
     <tr><td>(vazio)</td><td class="wrap">O painel fica em <code>127.0.0.1:8080</code>, atrás do seu proxy</td><td class="wrap">As do seu proxy</td></tr>
   </table>
   <h2>Passo a passo em qualquer VPS</h2>
   <ol class="steps">
-    <li><strong>Máquina.</strong> Crie a VPS com Ubuntu 24.04 e acesso por chave SSH.</li>
-    <li><strong>Instalar.</strong> No servidor, rode <code>curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash</code>. Ele instala o Docker se faltar, baixa a versão mais recente, pergunta o e-mail do admin, o endereço do painel e o jeito de publicar, gera os segredos e sobe tudo. No fim, mostra o endereço e a senha.</li>
+    <li><strong>Máquina.</strong> Crie a VPS com Ubuntu 24.04 (Hetzner, Hostinger, Oracle ou outra).</li>
+    <li><strong>Instalar.</strong> No servidor, rode <code>curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh | bash</code>. Ele instala o Docker se faltar, baixa a versão mais recente, pergunta só o e-mail do admin e se há domínio, gera os segredos, baixa a imagem pronta e liga o HTTPS. Sem domínio, o painel abre em <code>https://&lt;ip-com-hífens&gt;.sslip.io</code>. No fim, mostra o endereço e a senha, que também ficam em <code>~/sinqfy/CREDENCIAIS.txt</code>.</li>
+    <li><strong>Sem terminal.</strong> No campo User data, Cloud config ou Initialization script da criação da VPS, cole o mesmo comando antecedido de <code>export SINQFY_EMAIL=...</code> e <code>export SINQFY_PASSWORD='...'</code>. Se o link não abrir, libere as portas 80 e 443 no firewall do provedor.</li>
     <li><strong>Atualizar.</strong> Rode o mesmo comando. A configuração e o banco ficam como estão.</li>
     <li><strong>À mão, se preferir.</strong> Baixe o <a href="https://github.com/igs-wbr/sinqfy/releases/latest/download/sinqfy.zip">pacote .zip</a>, envie ao servidor, e na pasta <code>deploy</code> rode <code>cp .env.example .env</code>, preencha e rode <code>docker compose pull</code> e <code>docker compose up -d</code> (ou <code>docker compose up -d --build</code>, para compilar a partir do código).</li>
     <li><strong>Backup.</strong> <code>deploy/backup.sh</code> faz um <code>pg_dump</code> cifrado e manda para qualquer armazenamento do rclone (R2, B2, S3, Object Storage).</li>

@@ -15,9 +15,9 @@ th,td{border-bottom:1px solid #E4E4E7;padding:1.6mm 2mm;text-align:left;vertical
 th{background:#F7F7F8;font-weight:600}tr{break-inside:avoid}
 blockquote{margin:3mm 0;padding:2mm 4mm;border-left:3px solid #0E58DB;background:#F4F7FE;color:#333}
 img{max-width:100%;display:block;margin:3mm 0}
-ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{margin-right:2mm}</style></head><body><h1>Guia do iniciante: do zero ao rastreamento funcionando</h1>
+ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{margin-right:2mm}</style></head><body><h1 id="guia-do-iniciante-do-zero-ao-rastreamento-funcionando">Guia do iniciante: do zero ao rastreamento funcionando</h1>
 <p>Para quem nunca configurou rastreamento. Siga na ordem; cada etapa termina com um sinal claro de que deu certo.</p>
-<p>O caminho padrão <strong>não pede Cloudflare nem domínio <code class="notranslate">t.</code></strong>: o script vem do próprio painel, o visitante é contado por um código diário e a venda casa com o anúncio pela UTM. O domínio próprio é uma melhoria para depois (<a href="#depois-do-básico-quando-quiser">Depois do básico</a>).</p>
+<p>O caminho padrão <strong>não pede Cloudflare nem domínio <code class="notranslate">t.</code></strong>: o script vem do próprio painel, o visitante é contado por um código diário e a venda casa com o anúncio pela UTM. O domínio próprio é uma melhoria para depois (<a href="#depois-do-b%C3%A1sico-quando-quiser">Depois do básico</a>).</p>
 <p><img src="../img/caminho-do-iniciante.svg" alt="As 6 etapas: servidor, site, script, Meta, vendas e teste final; o domínio t. fica para depois" style="max-width: 100%;"></p>
 <markdown-accessiblity-table><table role="table">
 <thead>
@@ -31,7 +31,7 @@ ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{marg
 <tr>
 <td>1. Painel no ar (servidor)</td>
 <td>Sim</td>
-<td>1 a 3 h (a parte mais técnica)</td>
+<td>15 a 30 min (criar a VPS e colar um comando)</td>
 </tr>
 <tr>
 <td>2. Cadastrar o site</td>
@@ -68,13 +68,12 @@ ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{marg
 <p>Tempos estimados para quem nunca fez, sem contar a espera de aprovação de contas.</p>
 <h2 id="antes-de-começar-o-que-você-precisa-ter">Antes de começar: o que você precisa ter</h2>
 <ul class="contains-task-list">
-<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Um domínio próprio</strong> (ex.: <code class="notranslate">meusite.com.br</code>), com acesso ao lugar onde ele foi comprado (Registro.br, Hostinger, GoDaddy).</li>
-<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Um servidor</strong> (ex.: conta na Oracle Cloud, grátis, pede cartão só para verificar; outras opções em <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md">onde hospedar</a>).</li>
-<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Conta na Cloudflare</strong> (grátis): só se for publicar o painel pelo túnel da Cloudflare ou quiser o domínio próprio <code class="notranslate">t.</code> depois. Sem ela, o painel sai com HTTPS pelo Caddy (<a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md#os-tr%C3%AAs-jeitos-de-publicar-o-painel">hospedagem</a>).</li>
+<li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Uma conta num provedor de VPS</strong> (servidor na nuvem): Hetzner, Hostinger ou Oracle Cloud (tem plano grátis). Outras servem também: <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md">onde hospedar</a>.</li>
 <li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Business Manager da Meta</strong> com um pixel (conjunto de dados) e a conta de anúncios.</li>
 <li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> <strong>Acesso de administrador</strong> à plataforma de venda (Hotmart, Kiwify, Eduzz, Shopify, WooCommerce ou Stripe).</li>
 <li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Incomplete task"> Acesso para editar o site (WordPress, Elementor, Google Tag Manager ou o HTML).</li>
 </ul>
+<p>Não precisa de domínio nem de Cloudflare para começar: sem domínio, o painel ganha um endereço com HTTPS sozinho.</p>
 <h2 id="onde-pegar-cada-coisa">Onde pegar cada coisa</h2>
 <p>A tabela que você vai consultar o tempo todo. Os nomes de menu das plataformas mudam de vez em quando; se não achar, procure pela palavra em negrito.</p>
 <markdown-accessiblity-table><table role="table">
@@ -157,8 +156,76 @@ ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{marg
 <p>Token é senha. Cole só no Sinqfy, nunca em grupo, print ou e-mail.</p>
 </blockquote>
 <h2 id="etapa-1-painel-no-ar">Etapa 1: painel no ar</h2>
-<p>O Sinqfy roda num servidor seu, ligado 24 horas. Siga o <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/deploy-oracle.md">guia da Oracle</a> (servidor grátis). Para publicar o painel, use o túnel do <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/guia-cloudflare.md">guia da Cloudflare</a> ou, sem Cloudflare, o Caddy (<a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md#os-tr%C3%AAs-jeitos-de-publicar-o-painel">hospedagem</a>).</p>
-<p><strong>Deu certo quando:</strong> você abre <code class="notranslate">https://app.seudominio.com.br</code> e entra com o e-mail e a senha que pôs no <code class="notranslate">.env</code>.</p>
+<p>O Sinqfy roda num servidor seu (uma VPS), ligado 24 horas. Você cria a VPS e cola <strong>um comando</strong>; o instalador faz o resto: instala o Docker, baixa o Sinqfy, gera as senhas internas, liga o HTTPS e mostra o link do painel.</p>
+<h3 id="11-crie-a-vps">1.1 Crie a VPS</h3>
+<p>Escolha <strong>Ubuntu 24.04</strong>, com 1 GB de memória ou mais (2 GB é mais folgado). Os nomes dos menus mudam de vez em quando <em>(não conferido em cada provedor)</em>:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Provedor</th>
+<th>Onde criar</th>
+<th>Onde colar o comando sem usar terminal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hetzner</strong></td>
+<td>Cloud → <strong>Add Server</strong> → Ubuntu 24.04 → tipo CX22 (ou CAX11, ARM)</td>
+<td>Campo <strong>Cloud config</strong>, na mesma tela</td>
+</tr>
+<tr>
+<td><strong>Hostinger</strong></td>
+<td>VPS → escolha o plano → sistema <strong>Ubuntu 24.04</strong> (sem painel extra)</td>
+<td>Use o <strong>Terminal do navegador</strong> no painel da VPS (passo 1.2)</td>
+</tr>
+<tr>
+<td><strong>Oracle Cloud</strong> (grátis)</td>
+<td>Compute → Instances → <strong>Create instance</strong> → Ubuntu, forma Ampere (ARM). Detalhes: <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/deploy-oracle.md">guia da Oracle</a></td>
+<td><strong>Show advanced options</strong> → Management → <strong>Initialization script</strong> → Paste</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h3 id="12-cole-o-comando">1.2 Cole o comando</h3>
+<p><strong>Jeito A, no terminal</strong> (o do navegador do provedor ou SSH). Cole e responda às duas perguntas (seu e-mail e se tem domínio; sem domínio, só aperte Enter):</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh <span class="pl-k">|</span> bash</pre></div>
+<p><strong>Jeito B, sem terminal</strong> (campo Cloud config, User data ou Initialization script, na criação da VPS). Troque o e-mail e escolha uma senha de 12 caracteres ou mais:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#!</span>/bin/bash</span>
+<span class="pl-k">export</span> SINQFY_EMAIL=voce@seuemail.com.br
+<span class="pl-k">export</span> SINQFY_PASSWORD=<span class="pl-s"><span class="pl-pds">'</span>escolha-12-caracteres-ou-mais<span class="pl-pds">'</span></span>
+curl -fsSL https://github.com/igs-wbr/sinqfy/releases/latest/download/instalar.sh <span class="pl-k">|</span> bash</pre></div>
+<p>Tem domínio e quer o painel nele (ex.: <code class="notranslate">app.seudominio.com.br</code>)? Crie antes no DNS um registro <strong>A</strong> com esse nome apontando para o IP da VPS e acrescente <code class="notranslate">export SINQFY_DOMAIN=app.seudominio.com.br</code>. Túnel da Cloudflare ou proxy próprio são opções avançadas: <a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/hospedagem.md#os-tr%25C3%25AAs-jeitos-de-publicar-o-painel">onde hospedar</a>.</p>
+<h3 id="13-abra-o-link">1.3 Abra o link</h3>
+<ul>
+<li><strong>Jeito A:</strong> no fim, o terminal mostra o link, o e-mail e a senha.</li>
+<li><strong>Jeito B:</strong> espere uns 10 minutos depois de criar a VPS. Sem domínio, o link é o IP da VPS com hífens no lugar dos pontos e <code class="notranslate">.sslip.io</code> no fim: IP <code class="notranslate">203.0.113.7</code> vira <code class="notranslate">https://203-0-113-7.sslip.io</code>.</li>
+</ul>
+<p>O link, o e-mail e a senha ficam guardados no servidor, em <code class="notranslate">~/sinqfy/CREDENCIAIS.txt</code> (no Jeito B, <code class="notranslate">/root/sinqfy/CREDENCIAIS.txt</code>). Para atualizar o Sinqfy depois, rode o mesmo comando do Jeito A: ele mantém as configurações e os dados.</p>
+<p><strong>Deu certo quando:</strong> o link abre a tela de login com cadeado (HTTPS) e você entra com o e-mail e a senha.</p>
+<h3 id="portas-80-e-443-firewall-do-provedor">Portas 80 e 443 (firewall do provedor)</h3>
+<p>Se o link não abrir, o motivo mais comum é o firewall do <strong>provedor</strong> fechando as portas 80 e 443 (o HTTPS precisa delas). O instalador já libera no firewall do sistema (ufw), mas não consegue mexer no do provedor:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Provedor</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hetzner</strong></td>
+<td>Sem firewall criado, já está aberto. Se criou um: Firewalls → regra de entrada TCP 80 e 443</td>
+</tr>
+<tr>
+<td><strong>Hostinger</strong></td>
+<td>VPS → <strong>Firewall</strong>: se estiver ligado, adicione regras aceitando TCP 80 e 443</td>
+</tr>
+<tr>
+<td><strong>Oracle</strong></td>
+<td>Página da instância → Subnet → <strong>Security Lists</strong> → Default Security List → <strong>Add Ingress Rules</strong>: Source CIDR <code class="notranslate">0.0.0.0/0</code>, TCP, portas <code class="notranslate">80,443</code> (<a href="https://github.com/igs-wbr/sinqfy/blob/main/docs/deploy-oracle.md">detalhes</a>)</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Com domínio próprio, confira também o registro A (pode levar algumas horas para valer). Depois de corrigir, espere um minuto e abra o link de novo: o certificado é pedido sozinho.</p>
 <h2 id="etapa-2-cadastrar-o-site">Etapa 2: cadastrar o site</h2>
 <ol>
 <li>No menu de baixo, <strong>Sites</strong> → <strong>Novo site</strong>.</li>
@@ -362,6 +429,11 @@ ul.contains-task-list{list-style:none;padding-left:2mm}input[type=checkbox]{marg
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>O link do painel não abre</td>
+<td>Portas 80 e 443 fechadas no provedor ou DNS do domínio ainda sem valer</td>
+<td>Veja <a href="#portas-80-e-443-firewall-do-provedor">Portas 80 e 443</a>. No servidor, <code class="notranslate">cd ~/sinqfy/deploy &amp;&amp; sudo docker compose logs caddy</code> mostra o motivo</td>
+</tr>
 <tr>
 <td>Passo 2 (script) não fica verde</td>
 <td>Script no lugar errado, cache do site ou teste no <code class="notranslate">localhost</code></td>
