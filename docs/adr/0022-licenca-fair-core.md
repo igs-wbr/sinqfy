@@ -1,7 +1,7 @@
 # ADR 0022: Licença Fair Core e plano Pro por pagamento único
 
 ## Status
-Aceito.
+Substituído pelo [ADR 0027](0027-licenca-mit.md) em 2026-12-03 (versão 1.5.0). Aceito.
 
 ## Data
 2026-11-23

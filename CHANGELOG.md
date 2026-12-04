@@ -4,6 +4,14 @@ Mudanças de cada versão do Sinqfy. O formato segue o [Keep a Changelog](https:
 
 ## [Não lançado]
 
+## [1.5.0] - 2026-12-03
+
+### Mudou
+- **O Sinqfy agora é MIT** (ADR 0027): open source de verdade, sem plano pago. Todos os sites e recursos ficam liberados em qualquer instalação, sem limite de 1 site, chave de licença ou teste de 7 dias. Versões até a 1.4.1 seguem sob a FCL-1.0-MIT com que foram publicadas.
+
+### Removido
+- Plano Pro, página de plano, ativação de chave e venda da licença pela Hubla (`/hooks/hubla` e `/licenca`). As tabelas `install` e `license_orders` ficam no banco sem uso. A Hubla continua como plataforma de venda para os seus webhooks de vendas.
+
 ## [1.4.1] - 2026-12-01
 
 ### Novo
