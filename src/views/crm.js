@@ -81,10 +81,10 @@ const leadsSheetScript = url => `// Sinqfy: leva os leads desta planilha (Lead A
 // 1) Na Meta, ligue a integração do formulário instantâneo com o Google Sheets (cada lead vira uma linha).
 // 2) Nesta planilha, abra Extensões > Apps Script, apague o que houver lá e cole este código.
 // 3) Escolha a função instalar, clique em Executar e autorize. Depois disso ele roda sozinho a cada 5 minutos.
-// 4) Crie uma coluna status e escreva nela o nome da coluna do CRM (ex.: Qualificado, Ganhou).
+// 4) Na coluna lead_status (a Meta já cria) ou numa coluna status, escreva o nome da coluna do CRM (ex.: Qualificado, Ganhou).
 const SINQFY_URL = '${url}';
 const ABA = ''; // nome da aba com os leads; vazio = primeira aba
-const CAMPOS = /^(id|lead_id|created_time|ad_id|adset_id|campaign_id|campaign_name|full_name|nome|nome_completo|name|first_name|email|e_mail|phone_number|telefone|phone|whatsapp|is_organic|status)$/;
+const CAMPOS = /^(id|lead_id|created_time|ad_id|adset_id|campaign_id|campaign_name|full_name|nome|nome_completo|name|first_name|email|e_mail|phone_number|telefone|phone|whatsapp|is_organic|status|lead_status)$/;
 
 function sinqfyEnviar() {
   const plan = SpreadsheetApp.getActive();
@@ -152,7 +152,7 @@ ${cols.map(c => html`<form method="post" action="${base}/crm/stages" id="del-${c
 <p><b>Webhook de leads</b> (Elementor, RD Station, n8n, Make). JSON com <code>name</code>, <code>email</code>, <code>phone</code> e, se tiver, <code>rid</code>, <code>utm_*</code>, <code>lead_id</code> e <code>stage</code> (nome da coluna):</p><pre class="code"><code>${urls.leads}</code></pre>
 <p><b>Lead Ads da Meta</b> (formulários instantâneos). No app da Meta, assine o campo <code>leadgen</code> da página com esta URL de retorno; o token de verificação é o mesmo trecho da URL depois de <code>/hooks/</code>:</p><pre class="code"><code>${urls.metaLeads}</code></pre>
 <p><b>Lead Ads pela planilha</b> (grátis, sem app da Meta). Com a integração do formulário com o Google Sheets ligada na Meta, cole este script na planilha (os 4 passos estão no topo dele). A cada 5 minutos ele manda os leads novos ou alterados, com campanha, conjunto, anúncio e <code>lead_id</code>.</p>
-<p>Na coluna <code>status</code> da planilha (ou no campo <code>stage</code> do webhook de leads, para quem usa outro CRM), escreva o nome de uma coluna do quadro; maiúscula, acento e espaço não importam. Ao mudar, o contato muda de coluna e a Meta recebe o evento dela. Nomes válidos: ${cols.map((c, i) => html`${i ? ', ' : ''}<code>${c.name}</code>`)}.</p>
+<p>Na coluna <code>lead_status</code> (a Meta já cria) ou <code>status</code> da planilha (ou no campo <code>stage</code> do webhook de leads, para quem usa outro CRM), escreva o nome de uma coluna do quadro; maiúscula, acento e espaço não importam. Ao mudar, o contato muda de coluna e a Meta recebe o evento dela. Nomes válidos: ${cols.map((c, i) => html`${i ? ', ' : ''}<code>${c.name}</code>`)}.</p>
 <pre class="code"><code>${leadsSheetScript(urls.leadsSheet)}</code></pre>
 <form method="post" action="${base}/crm/meta-leads" class="stack"><div class="fields">
 <label class="f">Token de acesso da página<span>Com a permissão leads_retrieval. Vazio mantém; "-" apaga.</span><input name="page_token" type="password" autocomplete="off" placeholder="${s.meta_page_token ? '•••••• (configurado)' : 'não configurado'}"></label>

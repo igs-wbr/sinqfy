@@ -261,6 +261,16 @@ test('Apps Script da planilha: não manda ID que perdeu dígitos, chave sem e-ma
   assert.ok(warns.length === 1 && warns[0].includes('Cota excedida'), 'falha do setProperties vai para o log e o script segue');
 });
 
+test('planilha com o cabeçalho real da Meta: nome_completo, perguntas do formulário e lead_status movem o contato', async () => {
+  const row = { id: 'l:1300000000000001', created_time: '2026-12-04T09:00:00-03:00', ad_id: 'ag:120200000000011', ad_name: 'AD 01', adset_id: 'as:120200000000012', adset_name: 'CJ',
+    campaign_id: 'c:120200000000013', campaign_name: 'REURB | LEADS', form_id: 'f:1', form_name: 'Form', is_organic: 'false', platform: 'fb',
+    'qual_é_o_seu_perfil_profissional?': 'Engenheiro', nome_completo: 'Carla Reurb', phone_number: 'p:+5562988887777', email: 'carla.reurb@x.com', lead_status: 'Qualificado' };
+  const res = await hook('leads-sheet', { rows: [row] });
+  assert.deepEqual([res.status, await res.json()], [200, { ok: true, created: 1, updated: 0, moved: 1, unknown_status: [] }]);
+  const c = await contact('carla.reurb@x.com'), qual = await db.get("SELECT id FROM stages WHERE site='crm' AND name='Qualificado'");
+  assert.deepEqual([c.lead_id, c.campaign_key, c.ad_key, c.stage_id, !!c.name_enc || !!c.name], ['1300000000000001', '120200000000013', '120200000000011', qual.id, true]);
+});
+
 test('planilha: a partir de 10 lotes no minuto responde 429', async () => {
   const n = (await db.get("SELECT COUNT(*) n FROM webhook_log WHERE site='crm' AND platform='leads-sheet' AND ts>?", [Date.now() - 60e3])).n;
   for (let i = n; i < 10; i++) assert.equal((await hook('leads-sheet', { rows: [] })).status, 200);
