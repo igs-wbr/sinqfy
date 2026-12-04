@@ -3,7 +3,7 @@
 <p align="center">Vendas, tráfego e campanhas da Meta num painel só, sem cookies de terceiros.</p>
 
 <p align="center">
-<a href="https://github.com/igs-wbr/sinqfy/releases/tag/v1.0.0"><img alt="Versão 1.0.0" src="https://img.shields.io/badge/vers%C3%A3o-1.0.0-0E58DB"></a>
+<a href="https://github.com/igs-wbr/sinqfy/releases/latest"><img alt="Versão mais recente" src="https://img.shields.io/github/v/release/igs-wbr/sinqfy?label=vers%C3%A3o&color=0E58DB"></a>
 <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-0E58DB"></a>
 <img alt="Node 24" src="https://img.shields.io/badge/node-24.x-171717">
 <img alt="PostgreSQL" src="https://img.shields.io/badge/banco-PostgreSQL-171717">
